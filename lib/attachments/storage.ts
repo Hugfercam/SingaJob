@@ -1,13 +1,16 @@
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getPrisma } from "@/lib/db";
 
 /**
- * Almacenamiento de adjuntos en disco local.
+ * Almacenamiento de adjuntos en la base de datos.
  *
- * Es el único sitio que conoce dónde viven los archivos: pasar a Cloudflare R2
- * es reimplementar estas cuatro funciones, no tocar la aplicación.
+ * Es el único sitio que conoce dónde viven las fotos y las firmas: pasar a
+ * Cloudflare R2 es reimplementar estas tres funciones, no tocar la aplicación.
+ *
+ * Se guardan en Postgres (columna `bytea`) porque en plataformas sin disco
+ * persistente —Vercel— los archivos del sistema se pierden en cada despliegue.
+ * El límite de tamaño por adjunto lo pone `service.ts`, y las fotos se comprimen
+ * antes de subirlas.
  */
-const ROOT = path.join(process.cwd(), "data", "attachments");
 
 const EXTENSION_BY_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -21,7 +24,7 @@ export function extensionForMime(mimeType: string): string | null {
 
 /**
  * Clave estable a partir del identificador de operación que genera el cliente.
- * sirve de idempotencia: si llega dos veces la misma foto, la clave coincide.
+ * Sirve de idempotencia: si llega dos veces la misma foto, la clave coincide.
  */
 export function buildStorageKey(
   companyId: string,
@@ -34,36 +37,34 @@ export function buildStorageKey(
   return `${companyId}/${workOrderId}/${safe}.${extension}`;
 }
 
-/** Evita que una clave manipulada salga de la carpeta de adjuntos. */
-function resolveKey(storageKey: string): string {
-  const full = path.resolve(ROOT, storageKey);
-  const root = path.resolve(ROOT);
-
-  if (full !== root && !full.startsWith(root + path.sep)) {
-    throw new Error("Ruta de adjunto no válida");
-  }
-
-  return full;
-}
-
 export async function writeAttachmentFile(
   storageKey: string,
   bytes: Buffer,
 ): Promise<void> {
-  const full = resolveKey(storageKey);
-
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, bytes);
+  // `upsert` y no `create`: reintentar la misma operación no debe romper.
+  // `Uint8Array.from` copia a un búfer propio, que es el tipo exacto que espera
+  // Prisma para una columna `Bytes`.
+  await getPrisma().attachmentFile.upsert({
+    where: { key: storageKey },
+    update: {},
+    create: { key: storageKey, bytes: Uint8Array.from(bytes) },
+  });
 }
 
 export async function readAttachmentFile(storageKey: string): Promise<Buffer> {
-  return readFile(resolveKey(storageKey));
+  const row = await getPrisma().attachmentFile.findUnique({
+    where: { key: storageKey },
+    select: { bytes: true },
+  });
+
+  if (!row) {
+    throw new Error("Adjunto no encontrado");
+  }
+
+  return Buffer.from(row.bytes);
 }
 
 export async function deleteAttachmentFile(storageKey: string): Promise<void> {
-  try {
-    await unlink(resolveKey(storageKey));
-  } catch {
-    // Si el archivo ya no está, el registro se borra igual.
-  }
+  // `deleteMany` no falla si ya no está: el registro se borra igual.
+  await getPrisma().attachmentFile.deleteMany({ where: { key: storageKey } });
 }

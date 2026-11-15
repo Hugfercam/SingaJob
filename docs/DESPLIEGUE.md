@@ -21,9 +21,13 @@ Hay que cambiar el adaptador de almacenamiento (para eso se aisló en
 | **Vercel Blob** | Servicio de objetos de Vercel | ~0,02 $/GB/mes + transferencia | Si las fotos crecen y no se quiere tocar la base |
 | **Cloudflare R2** | Objetos en Cloudflare (ya tienes la cuenta) | **10 GB gratis**, luego 0,015 $/GB/mes, **sin coste de salida** | Cuando haya volumen: es la más barata a medio plazo |
 
-Recomendación: **Postgres para la beta** y R2 cuando las fotos empiecen a pesar
-(>2 GB). Las tres caben en el mismo adaptador: cambiar de una a otra es escribir
-una implementación, no rediseñar.
+**Decidido (2026-11-15): Postgres para la beta.** Implementado y probado: los
+adjuntos se guardan en la tabla `attachment_files` (`bytea`) y se leen por la
+misma ruta con sesión. Verificado con una subida real: 831 bytes en la base y
+lectura 200 del mismo archivo.
+
+Cuando las fotos pasen de ~2 GB se cambia a R2 reimplementando tres funciones de
+`lib/attachments/storage.ts`, sin tocar la aplicación.
 
 ## 2. Coste estimado
 

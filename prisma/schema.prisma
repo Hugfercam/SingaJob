@@ -245,3 +245,18 @@ model Attachment {
   @@index([workOrderId, kind])
   @@map("attachments")
 }
+
+// Contenido binario de un adjunto.
+//
+// Se guarda en la base para que las fotos y firmas sobrevivan a los despliegues
+// en plataformas sin disco persistente (Vercel). El día que el volumen lo pida,
+// se cambia el adaptador a R2 sin tocar el resto de la aplicación.
+model AttachmentFile {
+  key       String   @id
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  @@map("attachment_files")
+}
+
+// Fin del esquema.
