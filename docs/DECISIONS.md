@@ -209,3 +209,16 @@
   - `theme_color` del manifest y del navegador pasa a marino.
   - Esta decisión sustituye únicamente la **paleta** de D-010; el resto (dos densidades, un tema claro, tipografía y accesibilidad como criterio) sigue vigente.
 - **Referencia:** `app/globals.css` (`@theme`), `docs/tasks/T-007-dashboard-y-diseno.md` §15.
+
+### D-012 — `signajob.com` es el dominio del producto; `signajob.app` redirige
+
+- **Fecha:** 2026-11-15
+- **Estado:** Aprobada
+- **Contexto:** La empresa tiene registrados los dos dominios. El código (metadatos, canónica, Open Graph y pie) ya usaba `signajob.com`, pero el enrutamiento de correo estaba montado sobre `signajob.app`, lo que dejaba dos candidatos sin criterio escrito.
+- **Decisión:** `signajob.com` es el dominio canónico del producto: web, metadatos, correo saliente y verificación de Resend. `signajob.app` pasa a ser una redirección 301 hacia el `.com`.
+- **Consecuencias:**
+  - El código **no cambia**: ya apuntaba al `.com`.
+  - Al desplegar, los registros del sitio van en `signajob.com`.
+  - Las tres reglas de Email Routing (`hugo@`, `noreply@`, `hola@` → Gmail) se replican en `.com` para que remitente y buzón estén en el mismo dominio.
+  - Cloudflare tiene un servicio de envío de correo en beta, pero funciona desde Workers; con Next.js sobre Node no aplica, así que se usa Resend.
+- **Referencia:** `docs/ROADMAP.md`, `.env.example`.
