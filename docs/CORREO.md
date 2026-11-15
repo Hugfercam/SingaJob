@@ -46,3 +46,33 @@ no se envía ningún correo.
 Cuando se despliegue: **Rules → Redirect Rules** en `signajob.app`, todo a
 `https://signajob.com` con 301. Eso es independiente del correo y tampoco
 necesita ninguna clave.
+
+## Ojo: dos cosas que se confunden
+
+| | Cloudflare Email Routing | Verificación en Resend |
+|---|---|---|
+| Sirve para | **Recibir**: `hola@signajob.com` llega a tu Gmail | **Enviar** desde `noreply@signajob.com` |
+| Dónde se configura | Panel de Cloudflare → Email Routing | Panel de Resend → Domains → DNS |
+| Registros que usa | MX apuntando a Cloudflare | MX + TXT (SPF y DKIM) propios de Resend |
+| Efecto sobre el otro | **Ninguno** | **Ninguno** |
+
+Tener el correo entrante montado en Cloudflare **no** verifica el dominio para
+enviar. Son sistemas separados.
+
+## Probar sin dominio verificado
+
+Resend permite enviar sin verificar con dos condiciones:
+
+- remitente `onboarding@resend.dev`
+- destinatario la propia cuenta de Resend
+
+Es solo para comprobar que el código envía. Vale para una prueba, no para uso
+real.
+
+## Errores típicos y qué significan
+
+| Mensaje de Resend | Causa |
+|---|---|
+| `The X domain is not verified` | El dominio del remitente no está verificado en Resend |
+| `Domain is not verified yet` | Los registros están puestos pero no han propagado |
+| `API key is restricted` | La clave tiene limitado el dominio de envío |
