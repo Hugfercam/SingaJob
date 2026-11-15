@@ -157,11 +157,24 @@ export async function inviteEmployee(
     }),
   });
 
+  if (!sent.ok) {
+    // Sin la clave no se envía; el resto son fallos de Resend o de red. El
+    // mensaje debe decir cuál es, o quien invita no sabe qué arreglar.
+    console.warn("[email] invitación no enviada:", sent.reason, sent.message);
+  }
+
+  const failure =
+    sent.ok === false
+      ? sent.reason === "not_configured"
+        ? " No se envió: este servidor no tiene configurado el correo (reinícialo después de poner la clave)."
+        : sent.reason === "rejected"
+          ? " Resend rechazó el envío (revisa que el dominio esté verificado)."
+          : " No se pudo conectar con Resend. Comparte el enlace."
+      : "";
+
   return {
     status: "ok",
-    message: sent.ok
-      ? `${message} Enviada por correo a ${email}.`
-      : `${message} No se pudo enviar el correo: comparte el enlace.`,
+    message: sent.ok ? `${message} Enviada por correo a ${email}.` : `${message}${failure}`,
     link,
     email,
   };
