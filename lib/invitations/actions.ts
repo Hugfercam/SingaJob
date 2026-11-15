@@ -168,7 +168,7 @@ export async function inviteEmployee(
       ? sent.reason === "not_configured"
         ? " No se envió: este servidor no tiene configurado el correo (reinícialo después de poner la clave)."
         : sent.reason === "rejected"
-          ? " Resend rechazó el envío (revisa que el dominio esté verificado)."
+          ? ` Resend rechazó el envío (${sent.message}).`
           : " No se pudo conectar con Resend. Comparte el enlace."
       : "";
 

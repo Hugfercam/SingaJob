@@ -56,12 +56,23 @@ export async function sendEmail({
     });
 
     if (!response.ok) {
-      const detail = await response.text().catch(() => "");
+      const raw = await response.text().catch(() => "");
+      let detail = raw.trim();
+
+      // Resend devuelve `{ "message": "..." }`; se muestra ese texto y no el JSON.
+      try {
+        const parsed = JSON.parse(raw) as { message?: string };
+        if (parsed.message) {
+          detail = parsed.message;
+        }
+      } catch {
+        // Sin JSON válido se usa el texto tal cual.
+      }
 
       return {
         ok: false,
         reason: "rejected",
-        message: `Resend respondió ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+        message: `${response.status}: ${detail.slice(0, 160) || "sin detalle"}`,
       };
     }
 
