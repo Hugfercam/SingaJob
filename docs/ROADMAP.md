@@ -11,7 +11,9 @@ sesiones. No es una promesa de fechas: es una lista de intenciones aprobadas.
 2. **T-008 — Landing pública.** Ficha creada en `docs/tasks/T-008-landing.md`.
    Referencia: la landing de otro proyecto del usuario ("e Tierra"). Debe ser
    igual o mejor, con la identidad del producto.
-3. **Lighthouse** sobre la compilación de producción, con el diseño cerrado.
+3. **Despliegue en Vercel** con guía y coste en [DESPLIEGUE.md](DESPLIEGUE.md).
+   Bloqueante antes de abrirlo: sacar los adjuntos del disco.
+4. **Lighthouse** sobre la compilación de producción, con el diseño cerrado.
 
 ## Aprobado para después (2026-11-15)
 
