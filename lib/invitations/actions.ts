@@ -9,6 +9,9 @@ import { createSession, requestMeta } from "@/lib/auth/session";
 import { generateSessionToken, hashSessionToken } from "@/lib/auth/token";
 import { getPrisma, isUniqueViolation } from "@/lib/db";
 import { isValidEmail, normalizeEmail } from "@/lib/domain/email";
+import { roleLabel } from "@/lib/domain/roles";
+import { sendEmail } from "@/lib/email/client";
+import { invitationEmail } from "@/lib/email/templates";
 import { tenantScope } from "@/lib/domain/tenant";
 import { readField } from "@/lib/forms";
 import { Role } from "@/lib/generated/prisma/client";
@@ -133,10 +136,33 @@ export async function inviteEmployee(
 
   revalidatePath("/equipo");
 
+  const link = `/invitacion/${token}`;
+  const base = (process.env.APP_URL ?? "").replace(/\/+$/, "");
+  const message = `Invitación para ${email}. Caduca en ${INVITATION_TTL_DAYS} días y solo sirve una vez.`;
+
+  // Sin `APP_URL` no se puede construir un enlace absoluto: se deja el enlace
+  // copiable, que es el respaldo de siempre.
+  if (!base) {
+    return { status: "ok", message, link, email };
+  }
+
+  const sent = await sendEmail({
+    to: email,
+    content: invitationEmail({
+      companyName: auth.company.name,
+      inviterName: auth.user.name,
+      roleLabel: roleLabel(role),
+      link: `${base}${link}`,
+      expiresAt,
+    }),
+  });
+
   return {
     status: "ok",
-    message: `Invitación creada. Caduca en ${INVITATION_TTL_DAYS} días y solo sirve una vez.`,
-    link: `/invitacion/${token}`,
+    message: sent.ok
+      ? `${message} Enviada por correo a ${email}.`
+      : `${message} No se pudo enviar el correo: comparte el enlace.`,
+    link,
     email,
   };
 }
