@@ -14,8 +14,8 @@ Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicació
 
 ## Tarea activa
 - ID / enlace a `docs/tasks/`: [T-007 — Dashboard e identidad visual](tasks/T-007-dashboard-y-diseno.md)
-- Estado: **T-007 terminada** (diseño, dashboard y paleta del logo) y **T-008 en curso** (landing publicable, faltan textos legales).
-- Próximo paso concreto: aviso legal y privacidad de la landing; después Lighthouse y la imagen de tarjeta social
+- Estado: **T-007 terminada**, **T-008 en curso** (landing, faltan textos legales) y **T-009 en curso** (correo: envío real verificado, falta dominio propio).
+- Próximo paso concreto: decidir despliegue (los enlaces de los correos apuntan a localhost y los adjuntos están en disco), y los textos legales de la landing
 - Guía para probar a mano: [GUIA_PRUEBAS.md](GUIA_PRUEBAS.md)
 
 ## Hechos verificados
