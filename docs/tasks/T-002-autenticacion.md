@@ -183,3 +183,35 @@ La aplicación ya tiene empresa y usuarios en la base de datos, pero **no hay fo
 - **Datos de prueba en la base de desarrollo:** dos empresas (`Reformas Peña S.L.` y `Electricidad Soler`) con un administrador y un técnico, creados durante la verificación. Se pueden borrar sin afectar al código.
 - **Siguiente paso:** T-003 — invitaciones de empleados, o T-004 — clientes y proyectos. Decidir cuál aporta más al MVP.
 - **Commit:** `feat: autenticación con sesiones propias, aislamiento por empresa y permisos por rol`.
+
+---
+
+## Ampliación — Recuperar contraseña (2026-11-16)
+
+**Qué se añadió:**
+
+- Tabla `password_resets` (migración `20261116235500`): se guarda el **hash** del
+  token, caduca en 60 minutos y sirve una sola vez.
+- `/recuperar`: formulario que pide el email. La respuesta es **siempre la
+  misma**, exista o no la cuenta, para no revelar quién está dado de alta.
+  Limitada por email con el mismo contador que el login.
+- `/recuperar/[token]`: valida el enlace y permite fijar la contraseña nueva.
+  Si no sirve, ofrece pedir otro.
+- Al cambiarla se **cierran todas las sesiones** de esa cuenta.
+- Enlace «He olvidado la contraseña» en el acceso y aviso de éxito tras el
+  cambio.
+- 7 pruebas nuevas sobre la validez del enlace y la política de contraseña.
+
+**Decisión:** `/login` pasa a ruta bloqueante (`instant = false`) porque lee
+`?recuperada=1`, que es dato de petición. Es un formulario minúsculo: el coste
+de no prerenderizarlo es irrelevante.
+
+**Validado:**
+
+| Prueba | Resultado |
+|---|---|
+| `lint`, `typecheck`, 96 pruebas, `build` | Correcto |
+| `/recuperar` | Muestra el formulario |
+| `/recuperar/<token inventado>` | Rechaza y ofrece pedir otro |
+| `/recuperar/<token real de la base>` | Acepta y muestra el formulario |
+| Envío del correo con el enlace | No probado: requiere dominio verificado en Resend |

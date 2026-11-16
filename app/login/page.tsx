@@ -8,7 +8,18 @@ export const metadata: Metadata = {
   title: "Entrar",
 };
 
-export default function LoginPage() {
+// La página lee `?recuperada=1`, que es dato de petición: no se puede
+// prerenderizar. Al ser un formulario minúsculo, la ruta bloqueante no cuesta.
+export const instant = false;
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ recuperada?: string }>;
+}) {
+  const params = await searchParams;
+  const recuperada = params.recuperada === "1";
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-12">
       <header className="flex flex-col gap-2">
@@ -29,6 +40,15 @@ export default function LoginPage() {
         </p>
       </header>
 
+      {recuperada ? (
+        <p
+          role="status"
+          className="rounded-control bg-brand-soft px-3 py-2 text-sm text-brand"
+        >
+          Contraseña cambiada. Entra con la nueva.
+        </p>
+      ) : null}
+
       <LoginForm />
 
       <p className="text-sm text-ink-soft">
@@ -38,6 +58,15 @@ export default function LoginPage() {
           href="/registro"
         >
           Crear una empresa
+        </Link>
+      </p>
+
+      <p className="text-sm text-ink-soft">
+        <Link
+          className="font-medium text-brand underline underline-offset-4"
+          href="/recuperar"
+        >
+          He olvidado la contraseña
         </Link>
       </p>
     </main>

@@ -54,8 +54,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  sessions Session[]
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sessions       Session[]
+  passwordResets PasswordReset[]
 
   assignedWorkOrders WorkOrder[] @relation("AssignedWorkOrders")
   createdWorkOrders  WorkOrder[] @relation("CreatedWorkOrders")
@@ -257,6 +258,24 @@ model AttachmentFile {
   createdAt DateTime @default(now())
 
   @@map("attachment_files")
+}
+
+// Solicitud de cambio de contraseña.
+//
+// Como en sesiones e invitaciones, se guarda el HASH del token: una filtración
+// de la base no permite cambiar contraseñas ajenas. Caduca y sirve una sola vez.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 // Fin del esquema.
