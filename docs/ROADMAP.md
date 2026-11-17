@@ -63,8 +63,8 @@ Cosas que el usuario quiere para después, en el orden en que las mencionó:
   siguiente es partir de ejemplos ya hechos al crear la empresa.
 - **Presupuestos.** Apartado nuevo: presupuesto por obra, aprobación del cliente
   y conversión en parte. Es la funcionalidad más grande de esta lista.
-- **Fichaje.** Registro de entrada y salida con ubicación, por jornada y
-  técnico. Estuvo en el alcance inicial del proyecto y quedó fuera del MVP.
+- ~~**Fichaje.**~~ **Hecho en T-010**: entrada y salida con GPS, una jornada
+  abierta por persona y resumen del día para la oficina.
 - **Animaciones.** Con el diseño ya cerrado, añadir movimiento con propósito
   (transiciones entre pantallas, el parte que se completa) siempre respetando
   `prefers-reduced-motion`.

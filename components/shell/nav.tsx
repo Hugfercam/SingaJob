@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Item = { href: string; label: string; icon: "home" | "clip" | "users" | "more" };
+type Item = { href: string; label: string; icon: "home" | "clip" | "users" | "clock" | "more" };
 
 const ICONS: Record<Item["icon"], string> = {
   home: "M3 11.5 12 4l9 7.5M5.5 10v9h5v-5h3v5h5v-9",
   clip: "M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2Z",
   users: "M4 19c0-3 3.5-4.5 5-4.5S14 16 14 19M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6 0a3 3 0 1 0 0-6m-1 14c0-2 1.5-3.5 3-4s3 1 3 4",
+  clock: "M12 7.5V12l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 

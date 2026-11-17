@@ -28,11 +28,13 @@ export function AppShell({
     ? [
         { href: "/panel", label: "Hoy", icon: "home" },
         { href: "/partes", label: "Partes", icon: "clip" },
+        { href: "/jornada", label: "Jornada", icon: "clock" },
         { href: "/clientes", label: "Clientes", icon: "users" },
         { href: "/mas", label: "Más", icon: "more" },
       ]
     : [
         { href: "/partes", label: "Mis partes", icon: "clip" },
+        { href: "/jornada", label: "Jornada", icon: "clock" },
         { href: "/mas", label: "Más", icon: "more" },
       ];
 
