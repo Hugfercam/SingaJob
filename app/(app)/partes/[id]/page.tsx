@@ -219,7 +219,19 @@ export default async function WorkOrderPage({
         <SectionTitle>Albarán</SectionTitle>
 
         {workOrder.status === "COMPLETED" ? (
-          <PdfActions workOrderId={workOrder.id} title={workOrder.title} />
+          <>
+            <PdfActions
+              workOrderId={workOrder.id}
+              title={workOrder.title}
+              clientEmail={workOrder.clientEmail}
+            />
+            {workOrder.clientEmail ? null : (
+              <p className="text-sm text-ink-soft">
+                El cliente no tiene email en su ficha, así que solo se puede
+                descargar o compartir. Añádelo para enviárselo desde aquí.
+              </p>
+            )}
+          </>
         ) : (
           <p className="text-sm text-ink-soft">
             El albarán se puede descargar cuando el parte esté completado.

@@ -161,3 +161,46 @@ export function passwordResetEmail({
 
   return { subject, html, text };
 }
+export function albaranEmail({
+  companyName,
+  clientName,
+  workOrderTitle,
+  date,
+}: {
+  companyName: string;
+  clientName: string;
+  workOrderTitle: string;
+  date: Date;
+}): EmailContent {
+  const day = new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+
+  const subject = `Tu albarán de ${workOrderTitle} · ${companyName}`;
+
+  const text = [
+    `Hola ${clientName}:`,
+    "",
+    `Adjuntamos el albarán de «${workOrderTitle}», del ${day}, con las firmas, las fotos del trabajo y la ubicación.`,
+    "",
+    `Cualquier duda, responde a este correo.`,
+    "",
+    companyName,
+  ].join("\n");
+
+  const html = layout({
+    preview: `Albarán de ${workOrderTitle}`,
+    eyebrow: "Albarán",
+    title: "Aquí tienes tu albarán",
+    body: [
+      `Hola <strong>${escapeHtml(clientName)}</strong>:`,
+      `Adjuntamos el albarán de «${escapeHtml(workOrderTitle)}», del ${escapeHtml(day)}, con las firmas, las fotos del trabajo y la ubicación.`,
+      "Lo llevas en el archivo PDF adjunto. Si algo no cuadra, responde a este correo y lo revisamos.",
+      `<strong>${escapeHtml(companyName)}</strong>`,
+    ],
+  });
+
+  return { subject, html, text };
+}

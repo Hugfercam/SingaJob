@@ -79,6 +79,7 @@ export type WorkOrderDetail = {
   clientId: string;
   clientName: string;
   clientAddress: string | null;
+  clientEmail: string | null;
   projectName: string | null;
   templateName: string | null;
   assigneeName: string | null;
@@ -114,7 +115,7 @@ export async function getWorkOrder(
       startLongitude: true,
       endLatitude: true,
       endLongitude: true,
-      client: { select: { id: true, name: true, address: true } },
+      client: { select: { id: true, name: true, address: true, email: true } },
       project: { select: { name: true } },
       template: { select: { name: true } },
       assignedTo: { select: { name: true } },
@@ -141,6 +142,7 @@ export async function getWorkOrder(
     clientId: workOrder.client.id,
     clientName: workOrder.client.name,
     clientAddress: workOrder.client.address,
+    clientEmail: workOrder.client.email,
     projectName: workOrder.project?.name ?? null,
     templateName: workOrder.template?.name ?? null,
     assigneeName: workOrder.assignedTo?.name ?? null,

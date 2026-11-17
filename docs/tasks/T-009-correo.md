@@ -72,3 +72,40 @@ Guía detallada y errores típicos: [docs/CORREO.md](../CORREO.md).
 - Después: flujo de recuperación de contraseña (el que más falta hace) y envío
   del albarán al cliente.
 - Bloqueo real: los enlaces útiles dependen del despliegue.
+
+---
+
+## Ampliación — Enviar el albarán al cliente (2026-11-17)
+
+**Qué se añadió:**
+
+- `lib/pdf/build.ts`: la preparación del albarán sale de la ruta para que la
+  usen la descarga y el envío. El PDF es idéntico por los dos caminos.
+- `POST /api/partes/[id]/enviar`: genera el PDF y lo envía **adjunto** al email
+  del cliente. No se encola: un correo no debe llegar tarde ni dos veces.
+- Plantilla `albaranEmail`, con el trabajo y la fecha en el asunto.
+- Botón **«Enviar al cliente»** en el parte, con el destinatario a la vista y
+  aviso si el cliente no tiene email.
+- El cliente de correo acepta adjuntos en base64, como pide Resend.
+
+**WhatsApp:** no hace falta integrarlo. El botón **«Compartir»** que ya existía
+abre la hoja del sistema en el móvil, donde se elige WhatsApp y el PDF va como
+archivo. Los enlaces `wa.me` solo llevan texto, y la API de WhatsApp Business
+exige cuenta de empresa, verificación de Meta, plantillas aprobadas y pago por
+conversación: no compensa para esto.
+
+**Validado:**
+
+| Prueba | Resultado |
+|---|---|
+| Parte completado con email del cliente | **502 con el rechazo real de Resend** («Invalid `to` field…») |
+| Parte sin completar | 400 «Solo se puede enviar el albarán de un parte completado» |
+| Sin sesión | 401 |
+
+El 502 es la prueba útil: el PDF se generó con sus fotos y firmas, se adjuntó y
+la petición llegó a Resend. El único rechazo fue que `example.com` es un dominio
+de prueba que Resend bloquea. Con un email real y el dominio verificado,
+funcionará.
+
+**Pendiente:** verificar `signajob.com` en Resend y probar con una dirección
+real.

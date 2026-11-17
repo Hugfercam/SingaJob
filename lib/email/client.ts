@@ -18,12 +18,21 @@ export function isEmailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 }
 
+export type EmailAttachment = {
+  /** Nombre que verá quien lo recibe, con extensión. */
+  filename: string;
+  /** Contenido en base64: la API de Resend no acepta binario directo. */
+  content: string;
+};
+
 export async function sendEmail({
   to,
   content,
+  attachments,
 }: {
   to: string;
   content: EmailContent;
+  attachments?: EmailAttachment[];
 }): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
@@ -49,6 +58,7 @@ export async function sendEmail({
         subject: content.subject,
         html: content.html,
         text: content.text,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
         ...(process.env.EMAIL_REPLY_TO
           ? { reply_to: process.env.EMAIL_REPLY_TO }
           : {}),
