@@ -85,3 +85,33 @@ Nada de esto está implementado: es una lista de intenciones aprobadas.
     valen menos que ninguna.
 - **Integración continua** (propuesta, sin decidir): flujo de GitHub Actions
   que ejecute `lint`, `typecheck`, pruebas y `build` en cada push.
+
+## Asistente de IA sobre presupuestos (idea futura, 2026-11-17)
+
+Pedido por el usuario: un asistente que aprenda de sus presupuestos y ayude a
+crear los nuevos. Valorado como **idea de futuro**, no para ahora.
+
+**Conclusión: sí aporta, pero en tres capas con riesgos muy distintos.**
+
+| Capa | Qué es | Valor | Riesgo |
+|---|---|---|---|
+| Sugerir partidas del histórico | Recomendación sobre tus propios datos, sin IA generativa | Alto | Bajo |
+| Dictado por voz en las notas | Reconocimiento del navegador, sin enviar datos | Alto | Bajo |
+| Asistente que redacta o estima precios | LLM con tus presupuestos como contexto | Medio | **Alto**: un precio inventado cuesta dinero |
+
+**Por qué no ahora:**
+
+1. **Arranque en frío:** sin 30-50 presupuestos previos, las sugerencias no
+   valen nada. La beta empieza sin histórico.
+2. **Privacidad:** enviar presupuestos con datos de clientes a un proveedor de
+   IA exige contrato de encargado de tratamiento y elegir dónde se procesa.
+3. **Un precio mal sugerido es peor que no sugerir.** La sugerencia debe salir
+   de datos propios y enseñar de qué presupuestos sale.
+
+**Orden propuesto cuando toque:**
+
+1. Presupuestos con partidas estructuradas (requisito de todo lo demás).
+2. Duplicar un presupuesto anterior con precios actuales.
+3. Autocompletar el precio de una partida con el último usado.
+4. Dictado por voz en las notas.
+5. Solo entonces, valorar el asistente con datos reales.
