@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { buttonClass } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
 import { Role } from "@/lib/generated/prisma/client";
+import { createTemplateFromExample } from "@/lib/templates/actions";
+import { TEMPLATE_EXAMPLES } from "@/lib/templates/examples";
 import { listTemplates } from "@/lib/templates/queries";
 
 export const metadata: Metadata = {
@@ -37,10 +40,34 @@ export default async function TemplatesPage() {
       </Link>
 
       {templates.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-ink-soft">
-          Todavía no hay plantillas. Crea una con los campos que usáis en cada
-          tipo de trabajo.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-soft">
+            Todavía no hay plantillas. Empieza por un ejemplo y edítalo, o crea
+            una desde cero.
+          </p>
+
+          <ul className="flex flex-col gap-2">
+            {TEMPLATE_EXAMPLES.map((example) => (
+              <li key={example.key}>
+                <form action={createTemplateFromExample}>
+                  <input type="hidden" name="example" value={example.key} />
+                  <button
+                    type="submit"
+                    className={buttonClass({
+                      variant: "secondary",
+                      className: "w-full flex-col items-start gap-0.5 px-4 py-3",
+                    })}
+                  >
+                    <span className="font-medium">{example.name}</span>
+                    <span className="text-xs font-normal text-ink-soft">
+                      {example.fields.length} campos · usa un ejemplo
+                    </span>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
           {templates.map((template) => (

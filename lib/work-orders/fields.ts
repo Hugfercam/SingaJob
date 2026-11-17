@@ -25,6 +25,11 @@ export type FieldDefinition = {
   required: boolean;
   options?: string[];
   help?: string;
+  /**
+   * Solo para `CHECKLIST`: exige marcar **todos** los puntos para dar el parte
+   * por completado. Es la garantía de calidad de una lista de verificación.
+   */
+  requireAll?: boolean;
 };
 
 export type FieldValue = string | number | boolean | string[];
@@ -65,7 +70,7 @@ export function isValidFieldDefinition(value: unknown): value is FieldDefinition
     return false;
   }
 
-  const { id, type, label, required, options, help } = value;
+  const { id, type, label, required, options, help, requireAll } = value;
 
   if (typeof id !== "string" || id.trim().length === 0 || id.length > 40) {
     return false;
@@ -93,6 +98,10 @@ export function isValidFieldDefinition(value: unknown): value is FieldDefinition
     if (typeof help !== "string" || help.length > MAX_HELP) {
       return false;
     }
+  }
+
+  if (requireAll !== undefined && requireAll !== null && typeof requireAll !== "boolean") {
+    return false;
   }
 
   if (type === "SELECT" || type === "CHECKLIST") {
@@ -137,6 +146,9 @@ export function parseFieldDefinitions(value: unknown): FieldDefinition[] {
       required: candidate.required,
       ...(options ? { options } : {}),
       ...(help.length > 0 ? { help } : {}),
+      ...(candidate.type === "CHECKLIST" && candidate.requireAll === true
+        ? { requireAll: true }
+        : {}),
     });
   }
 
@@ -301,6 +313,18 @@ export function validateValues(
             errors[field.id] = "Marca al menos un elemento.";
           }
           break;
+        }
+
+        if (field.requireAll && enforceRequired) {
+          const missing = allowed.filter((option) => !valid.includes(option));
+
+          if (missing.length > 0) {
+            errors[field.id] =
+              missing.length === 1
+                ? `Falta un punto por marcar: «${missing[0]}».`
+                : `Faltan ${missing.length} puntos por marcar.`;
+            break;
+          }
         }
 
         values[field.id] = valid;

@@ -148,14 +148,16 @@ export async function changeStatus(
     });
 
     if (!check.ok) {
+      // Se incluye el detalle de cada campo: en una lista de comprobación, saber
+      // qué punto falta es la diferencia entre arreglarlo y adivinar.
       const missing = fields
         .filter((field) => check.errors[field.id])
-        .map((field) => field.label);
+        .map((field) => `${field.label} → ${check.errors[field.id]}`);
 
       return {
         ok: false,
         status: 400,
-        error: `Antes de completar, rellena: ${missing.join(", ")}.`,
+        error: `Antes de completar, revisa: ${missing.join(" · ")}.`,
       };
     }
 

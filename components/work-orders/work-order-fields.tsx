@@ -100,29 +100,15 @@ function Control({
         </label>
       );
 
-    case "CHECKLIST": {
-      const checked = Array.isArray(value) ? value : [];
-
+    case "CHECKLIST":
       return (
-        <ul className="flex flex-col gap-1">
-          {(field.options ?? []).map((option) => (
-            <li key={option}>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  name={name}
-                  type="checkbox"
-                  value={option}
-                  disabled={disabled}
-                  defaultChecked={checked.includes(option)}
-                  className="size-4"
-                />
-                {option}
-              </label>
-            </li>
-          ))}
-        </ul>
+        <ChecklistField
+          field={field}
+          name={name}
+          value={Array.isArray(value) ? value : []}
+          disabled={disabled}
+        />
       );
-    }
 
     default:
       return (
@@ -264,5 +250,74 @@ export function WorkOrderFields({
         </button>
       )}
     </form>
+  );
+}
+
+/**
+ * Lista de comprobación con progreso en vivo.
+ *
+ * Las casillas van controladas para poder enseñar «3 de 6» mientras se marca,
+ * que es lo que hace útil una checklist en obra.
+ */
+function ChecklistField({
+  field,
+  name,
+  value,
+  disabled,
+}: {
+  field: FieldDefinition;
+  name: string;
+  value: string[];
+  disabled: boolean;
+}) {
+  const options = field.options ?? [];
+  const [picked, setPicked] = useState<string[]>(() =>
+    options.filter((option) => value.includes(option)),
+  );
+
+  function toggle(option: string, checked: boolean) {
+    setPicked((current) =>
+      checked
+        ? [...current, option]
+        : current.filter((item) => item !== option),
+    );
+  }
+
+  const missing = options.filter((option) => !picked.includes(option)).length;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-1">
+        {options.map((option) => (
+          <li key={option}>
+            <label className="tap flex items-center gap-2.5 rounded-control px-1 py-1.5 text-sm text-ink">
+              <input
+                name={name}
+                type="checkbox"
+                value={option}
+                disabled={disabled}
+                checked={picked.includes(option)}
+                onChange={(event) => toggle(option, event.target.checked)}
+                className="size-5 accent-[var(--color-brand)]"
+              />
+              {option}
+            </label>
+          </li>
+        ))}
+      </ul>
+
+      <p
+        className={`tabular text-xs font-medium ${
+          field.requireAll && missing > 0 ? "text-warn" : "text-ink-soft"
+        }`}
+      >
+        {picked.length} de {options.length} marcados
+        {field.requireAll
+          ? missing > 0
+            ? ` · faltan ${missing} para poder completar`
+            : " · completo"
+          : ""}
+      </p>
+    </div>
   );
 }

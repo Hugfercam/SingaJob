@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { readField } from "@/lib/forms";
+import { findTemplateExample } from "@/lib/templates/examples";
 import { Role } from "@/lib/generated/prisma/client";
 import { parseFieldDefinitions } from "@/lib/work-orders/fields";
 
@@ -88,4 +89,34 @@ export async function saveTemplate(
   revalidatePath("/plantillas");
   revalidatePath(`/plantillas/${templateId}`);
   redirect(`/plantillas/${templateId}`);
+}
+
+/**
+ * Crea una plantilla a partir de un ejemplo.
+ *
+ * Evita la hoja en blanco en el primer uso: se copia la definición tal cual y la
+ * empresa puede editarla después como cualquier otra.
+ */
+export async function createTemplateFromExample(formData: FormData): Promise<void> {
+  const auth = await requireRole(Role.ADMIN, Role.MANAGER);
+  const key = readField(formData, "example");
+  const example = findTemplateExample(key);
+
+  if (!example) {
+    redirect("/plantillas");
+  }
+
+  const created = await getPrisma().template.create({
+    data: {
+      companyId: auth.company.id,
+      name: example.name,
+      description: example.description,
+      fields: example.fields,
+      createdById: auth.user.id,
+    },
+    select: { id: true },
+  });
+
+  revalidatePath("/plantillas");
+  redirect(`/plantillas/${created.id}`);
 }

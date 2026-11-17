@@ -71,3 +71,40 @@ export function formatDateTime(value: Date): string {
     minute: "2-digit",
   }).format(value);
 }
+/**
+ * Progreso de una lista de comprobación: cuántos puntos van marcados.
+ *
+ * Se usa en el parte mientras se rellena y en el PDF. Devuelve `null` si el
+ * campo no es un checklist o no tiene opciones.
+ */
+export function checklistProgress(
+  field: FieldDefinition,
+  value: unknown,
+): { done: number; total: number } | null {
+  if (field.type !== "CHECKLIST" || !field.options || field.options.length === 0) {
+    return null;
+  }
+
+  const picked = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+
+  const done = field.options.filter((option) => picked.includes(option)).length;
+
+  return { done, total: field.options.length };
+}
+
+/** Puntos de un checklist con su estado, para pintarlos con casillas. */
+export function checklistItems(
+  field: FieldDefinition,
+  value: unknown,
+): { label: string; done: boolean }[] {
+  const picked = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+
+  return (field.options ?? []).map((option) => ({
+    label: option,
+    done: picked.includes(option),
+  }));
+}

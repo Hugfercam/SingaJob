@@ -189,6 +189,22 @@ export function TemplateEditor({
                     />
                   ) : null}
 
+                  {field.type === "CHECKLIST" ? (
+                    <label className="flex items-center gap-2 rounded-control bg-brand-soft/50 px-3 py-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={field.requireAll === true}
+                        onChange={(event) =>
+                          updateField(field.id, {
+                            requireAll: event.target.checked,
+                          })
+                        }
+                        className="size-4 accent-[var(--color-brand)]"
+                      />
+                      Exigir todos los puntos para poder completar el parte
+                    </label>
+                  ) : null}
+
                   <div className="flex flex-wrap items-center gap-3 text-sm text-ink">
                     <label className="flex items-center gap-1.5">
                       <input

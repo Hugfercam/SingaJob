@@ -54,6 +54,12 @@ const styles = StyleSheet.create({
   },
   fieldLabel: { width: 150, fontFamily: "Helvetica-Bold" },
   fieldValue: { flex: 1 },
+  checklistBlock: {
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#dddddd",
+    paddingVertical: 4,
+  },
+  checklistItem: { fontSize: 9, lineHeight: 1.5, color: "#1a1a1a" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   photo: {
     width: 165,
@@ -100,7 +106,12 @@ export type AlbaranData = {
   completedAt: Date | null;
   startedAt: Date | null;
   coordinates: { label: string; value: string }[];
-  fields: { label: string; value: string }[];
+  fields: {
+    label: string;
+    value: string;
+    /** Solo en listas de comprobación: cada punto con su estado. */
+    items?: { label: string; done: boolean }[];
+  }[];
   photos: { id: string; bytes: Buffer }[];
   signatures: {
     id: string;
@@ -205,12 +216,23 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
         {data.fields.length > 0 ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Parte de trabajo</Text>
-            {data.fields.map((field) => (
-              <View key={field.label} style={styles.fieldRow}>
-                <Text style={styles.fieldLabel}>{field.label}</Text>
-                <Text style={styles.fieldValue}>{field.value || "—"}</Text>
-              </View>
-            ))}
+            {data.fields.map((field) =>
+              field.items ? (
+                <View key={field.label} style={styles.checklistBlock}>
+                  <Text style={styles.fieldLabel}>{field.label}</Text>
+                  {field.items.map((item) => (
+                    <Text key={item.label} style={styles.checklistItem}>
+                      {item.done ? "✓" : "○"} {item.label}
+                    </Text>
+                  ))}
+                </View>
+              ) : (
+                <View key={field.label} style={styles.fieldRow}>
+                  <Text style={styles.fieldLabel}>{field.label}</Text>
+                  <Text style={styles.fieldValue}>{field.value || "—"}</Text>
+                </View>
+              ),
+            )}
           </View>
         ) : null}
 

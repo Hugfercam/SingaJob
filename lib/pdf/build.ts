@@ -4,6 +4,7 @@ import { attachmentKindLabel } from "@/lib/domain/attachments";
 import { tenantScope } from "@/lib/domain/tenant";
 import type { Role } from "@/lib/generated/prisma/client";
 import {
+  checklistItems,
   formatCoordinates,
   formatFieldValue,
 } from "@/lib/work-orders/format";
@@ -154,10 +155,18 @@ export async function buildAlbaran({
     startedAt: workOrder.startedAt,
     completedAt: workOrder.completedAt,
     coordinates,
-    fields: fields.map((field) => ({
-      label: field.label,
-      value: formatFieldValue(field, values[field.id]),
-    })),
+    fields: fields.map((field) => {
+      const items =
+        field.type === "CHECKLIST"
+          ? checklistItems(field, values[field.id])
+          : undefined;
+
+      return {
+        label: field.label,
+        value: formatFieldValue(field, values[field.id]),
+        ...(items && items.length > 0 ? { items } : {}),
+      };
+    }),
     photos,
     signatures,
     generatedAt: new Date(),
