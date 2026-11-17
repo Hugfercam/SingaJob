@@ -10,6 +10,8 @@ import {
 } from "@/lib/work-orders/format";
 import { readFieldDefinitions } from "@/lib/work-orders/fields";
 import { viewerFilter } from "@/lib/work-orders/queries";
+import { linesTotalCents, listLines } from "@/lib/work-orders/lines";
+import { formatCents, formatQuantity } from "@/lib/work-orders/money";
 
 import {
   formatSignatureDate,
@@ -82,6 +84,9 @@ export async function buildAlbaran({
   if (!workOrder) {
     return null;
   }
+
+  const lines = await listLines(companyId, workOrderId);
+  const linesTotal = linesTotalCents(lines);
 
   const fields = readFieldDefinitions(workOrder.fieldsSnapshot);
   const values =
@@ -167,6 +172,14 @@ export async function buildAlbaran({
         ...(items && items.length > 0 ? { items } : {}),
       };
     }),
+    lines: lines.map((line) => ({
+      description: line.description,
+      kind: line.kind === "LABOR" ? "Mano de obra" : "Material",
+      quantity: formatQuantity(line.quantity),
+      unitPrice: formatCents(line.unitPriceCents),
+      total: formatCents(line.totalCents),
+    })),
+    linesTotal: lines.length > 0 ? formatCents(linesTotal) : null,
     photos,
     signatures,
     generatedAt: new Date(),

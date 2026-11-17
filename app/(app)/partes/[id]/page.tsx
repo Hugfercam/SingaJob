@@ -8,6 +8,7 @@ import { PhotoUpload } from "@/components/work-orders/photo-upload";
 import { SignaturePad } from "@/components/work-orders/signature-pad";
 import { StatusTrail } from "@/components/work-orders/status-trail";
 import { WorkOrderFields } from "@/components/work-orders/work-order-fields";
+import { WorkOrderLines } from "@/components/work-orders/work-order-lines";
 import { WorkOrderStatusButtons } from "@/components/work-orders/work-order-status-buttons";
 import {
   Card,
@@ -19,6 +20,8 @@ import { requireSession } from "@/lib/auth/guards";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
 import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { formatCoordinates } from "@/lib/work-orders/format";
+import { linesTotalCents, listLines } from "@/lib/work-orders/lines";
+import { formatCents } from "@/lib/work-orders/money";
 import { getWorkOrder } from "@/lib/work-orders/queries";
 
 export const metadata: Metadata = {
@@ -56,6 +59,8 @@ export default async function WorkOrderPage({
   if (!workOrder) {
     notFound();
   }
+
+  const lines = await listLines(auth.company.id, workOrder.id);
 
   const isOffice =
     auth.user.role === Role.ADMIN || auth.user.role === Role.MANAGER;
@@ -149,6 +154,27 @@ export default async function WorkOrderPage({
             workOrderId={workOrder.id}
             fields={workOrder.fields}
             values={workOrder.values}
+            readOnly={isClosed}
+          />
+        </Card>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle
+          action={
+            lines.length > 0 ? (
+              <span className="tabular text-sm font-semibold text-ink">
+                {formatCents(linesTotalCents(lines))}
+              </span>
+            ) : null
+          }
+        >
+          Materiales e importes
+        </SectionTitle>
+        <Card className="px-4 py-4">
+          <WorkOrderLines
+            workOrderId={workOrder.id}
+            lines={lines}
             readOnly={isClosed}
           />
         </Card>

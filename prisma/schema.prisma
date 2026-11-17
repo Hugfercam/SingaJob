@@ -36,6 +36,7 @@ model Company {
   workOrders  WorkOrder[]
   attachments Attachment[]
   timeEntries TimeEntry[]
+  workOrderLines WorkOrderLine[]
 
   @@map("companies")
 }
@@ -216,6 +217,7 @@ model WorkOrder {
 
   attachments Attachment[]
   timeEntries  TimeEntry[]
+  lines        WorkOrderLine[]
 
   @@index([companyId, status])
   @@index([assignedToId])
@@ -312,6 +314,35 @@ model TimeEntry {
   @@index([companyId, startedAt])
   @@index([userId, startedAt])
   @@map("time_entries")
+}
+
+enum LineKind {
+  LABOR
+  MATERIAL
+}
+
+// Línea de un parte: mano de obra o material.
+//
+// El dinero se guarda en **céntimos** (entero) para no arrastrar errores de
+// coma flotante, y `quantity` admite decimales (2,5 horas o 3,75 metros).
+// `clientOperationId` hace idempotente el alta desde la cola sin conexión.
+model WorkOrderLine {
+  id                String   @id @default(cuid())
+  companyId         String
+  workOrderId       String
+  kind              LineKind @default(MATERIAL)
+  description       String
+  quantity          Float    @default(1)
+  unitPriceCents    Int
+  clientOperationId String?  @unique
+  createdById       String?
+  createdAt         DateTime @default(now())
+
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+  @@map("work_order_lines")
 }
 
 // Fin del esquema.

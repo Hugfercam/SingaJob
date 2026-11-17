@@ -60,6 +60,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   checklistItem: { fontSize: 9, lineHeight: 1.5, color: "#1a1a1a" },
+  lineDetail: { width: 110, color: "#666666", fontSize: 8 },
+  lineTotal: { width: 70, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  linesTotal: {
+    marginTop: 6,
+    textAlign: "right",
+    fontFamily: "Helvetica-Bold",
+    fontSize: 10,
+    color: "#14532d",
+  },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   photo: {
     width: 165,
@@ -112,6 +121,14 @@ export type AlbaranData = {
     /** Solo en listas de comprobación: cada punto con su estado. */
     items?: { label: string; done: boolean }[];
   }[];
+  lines: {
+    description: string;
+    kind: string;
+    quantity: string;
+    unitPrice: string;
+    total: string;
+  }[];
+  linesTotal: string | null;
   photos: { id: string; bytes: Buffer }[];
   signatures: {
     id: string;
@@ -233,6 +250,24 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
                 </View>
               ),
             )}
+          </View>
+        ) : null}
+
+        {data.lines.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Materiales y mano de obra</Text>
+            {data.lines.map((line) => (
+              <View key={`${line.description}-${line.quantity}`} style={styles.fieldRow}>
+                <Text style={styles.fieldLabel}>{line.description}</Text>
+                <Text style={styles.lineDetail}>
+                  {line.kind} · {line.quantity} × {line.unitPrice}
+                </Text>
+                <Text style={styles.lineTotal}>{line.total}</Text>
+              </View>
+            ))}
+            {data.linesTotal ? (
+              <Text style={styles.linesTotal}>Total: {data.linesTotal}</Text>
+            ) : null}
           </View>
         ) : null}
 
