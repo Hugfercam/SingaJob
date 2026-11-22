@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { requireRole } from "@/lib/auth/guards";
+import { getAttentionClients, getCrmSummary } from "@/lib/clients/crm";
 import { countClientsByStatus, listClients } from "@/lib/clients/queries";
+import { formatCents } from "@/lib/work-orders/money";
 import {
   clientStatusLabel,
   clientTypeLabel,
@@ -15,6 +17,8 @@ import {
   Card,
   controlClass,
   EmptyState,
+  SectionTitle,
+  Stat,
   StatusBadge,
 } from "@/components/ui/primitives";
 import { Role, type ClientStatus } from "@/lib/generated/prisma/client";
@@ -44,9 +48,11 @@ export default async function ClientsPage({
   const rawStatus = typeof params.estado === "string" ? params.estado : "";
   const status = isClientStatus(rawStatus) ? rawStatus : undefined;
 
-  const [clients, counts] = await Promise.all([
+  const [clients, counts, summary, attention] = await Promise.all([
     listClients(company.id, { term, status }),
     countClientsByStatus(company.id),
+    getCrmSummary(company.id),
+    getAttentionClients(company.id, 5),
   ]);
 
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
@@ -63,6 +69,56 @@ export default async function ClientsPage({
           {term ? ` · búsqueda «${term}»` : ""}.
         </p>
       </header>
+
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Activos" value={summary.active} tone="active" />
+        <Stat label="Potenciales" value={summary.potential} />
+        <Stat
+          label="Seguimientos"
+          value={summary.overdueFollowUps}
+          hint="vencidos"
+          tone={summary.overdueFollowUps > 0 ? "danger" : "neutral"}
+        />
+        <Stat
+          label="Facturado"
+          value={formatCents(summary.revenueThisMonthCents)}
+          hint="este mes"
+          tone="done"
+        />
+      </section>
+
+      {attention.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <SectionTitle>Requiere tu atención</SectionTitle>
+          <ul className="flex flex-col gap-2">
+            {attention.map((client) => (
+              <li key={client.id}>
+                <Link
+                  href={`/clientes/${client.id}`}
+                  className="tap flex items-center justify-between gap-3 rounded-card border border-warn/25 bg-warn/5 px-4 py-2.5 transition-colors hover:bg-warn/10"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium text-ink">
+                      {client.name}
+                    </span>
+                    <span className="truncate text-xs text-warn">
+                      {client.reason.label}
+                    </span>
+                  </span>
+                  {client.phone ? (
+                    <a
+                      href={`tel:${client.phone.replace(/\s+/g, "")}`}
+                      className="shrink-0 rounded-lg border border-warn/40 px-2.5 py-1 text-xs font-semibold text-warn"
+                    >
+                      Llamar
+                    </a>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <form method="get" className="flex gap-2">
         <input

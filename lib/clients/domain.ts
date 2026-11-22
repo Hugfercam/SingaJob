@@ -191,3 +191,92 @@ export function followUpLabel(
 
   return null;
 }
+export type AttentionReason = {
+  /** Texto que se muestra, ya con los días. */
+  label: string;
+  /** Menor es más urgente: así se ordena la lista. */
+  priority: number;
+};
+
+const STALE_ACTIVE_DAYS = 30;
+const COLD_POTENTIAL_DAYS = 15;
+
+/**
+ * Motivo por el que un cliente pide acción hoy.
+ *
+ * Una sola razón por cliente, la más urgente, para que la lista no repita el
+ * mismo nombre tres veces. Devuelve `null` si no hay nada que hacer.
+ */
+export function attentionReason(
+  client: {
+    status: ClientStatus;
+    lastContactAt: Date | null;
+    nextFollowUpAt: Date | null;
+    createdAt?: Date;
+  },
+  now: Date = new Date(),
+): AttentionReason | null {
+  if (client.nextFollowUpAt && client.nextFollowUpAt.getTime() <= now.getTime()) {
+    const days = daysSince(client.nextFollowUpAt, now) ?? 0;
+
+    return {
+      label:
+        days === 0
+          ? "Seguimiento para hoy"
+          : `Seguimiento vencido hace ${days} ${days === 1 ? "día" : "días"}`,
+      priority: 0,
+    };
+  }
+
+  const days = daysSince(client.lastContactAt, now);
+
+  if (client.status === "ACTIVE" && days !== null && days > STALE_ACTIVE_DAYS) {
+    return { label: `Sin contacto hace ${days} días`, priority: 1 };
+  }
+
+  if (client.status === "POTENTIAL") {
+    const since = client.lastContactAt ?? client.createdAt ?? null;
+    const idle = daysSince(since, now);
+
+    if (idle !== null && idle > COLD_POTENTIAL_DAYS) {
+      return {
+        label:
+          client.lastContactAt === null
+            ? `Potencial sin actividad desde hace ${idle} días`
+            : `Potencial sin contacto hace ${idle} días`,
+        priority: 2,
+      };
+    }
+  }
+
+  return null;
+}
+
+/** Los clientes que piden acción, ordenados por urgencia. */
+export function sortByAttention<
+  T extends {
+    name: string;
+    lastContactAt: Date | null;
+    nextFollowUpAt: Date | null;
+    status: ClientStatus;
+  },
+>(
+  clients: T[],
+  now: Date = new Date(),
+): { client: T; reason: AttentionReason }[] {
+  const withReason: { client: T; reason: AttentionReason }[] = [];
+
+  for (const client of clients) {
+    const reason = attentionReason(client, now);
+
+    if (reason) {
+      withReason.push({ client, reason });
+    }
+  }
+
+  return withReason.sort(
+    (a, b) =>
+      a.reason.priority - b.reason.priority ||
+      a.client.name.localeCompare(b.client.name),
+  );
+}

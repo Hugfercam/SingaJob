@@ -86,3 +86,31 @@ cubierta por tipos y pruebas, pero falta usarla una vez a mano.
 catálogo de etiquetas, así que dos personas pueden escribir «urgente» y
 «Urgente» y quedar separadas. Si se usa de verdad, conviene un catálogo con
 sugerencias.
+
+## 7. Vista de la cartera (2026-11-22)
+
+**Decisión:** cifras y avisos en la propia lista, **sin dashboard aparte**.
+
+El motivo: quien entra en Clientes viene con una pregunta concreta («¿a quién
+llamo hoy?»). Un dashboard separado es un clic más y se deja de mirar; y con
+decenas de clientes un gráfico no cambia decisiones, mientras que una lista de
+cinco nombres sí.
+
+**Qué se añadió:**
+
+- Franja de cuatro cifras: activos, potenciales, seguimientos vencidos y
+  facturado del mes (suma de líneas de partes completados).
+- Bloque **«Requiere tu atención»** con hasta cinco clientes, cada uno con su
+  motivo y botón de llamar. Reglas: seguimiento vencido manda; después, activo
+  sin contacto hace más de 30 días; después, potencial parado más de 15.
+- La regla vive en `lib/clients/domain.ts` (`attentionReason`,
+  `sortByAttention`) y se prueba sin base de datos: un cliente aparece **una
+  sola vez**, con el motivo más urgente.
+
+**Validado con datos reales:**
+
+| Prueba | Resultado |
+|---|---|
+| `lint`, `typecheck`, 155 pruebas, `build` | Correcto |
+| Lista con aviso forzado | «Requiere tu atención · Comunidad Calle Mayor 12 · Sin contacto hace 59 días · Llamar» |
+| Cifras | Activos, potenciales, seguimientos y facturado del mes en el HTML |
