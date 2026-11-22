@@ -30,6 +30,7 @@ export function AppShell({
         { href: "/partes", label: "Partes", icon: "clip" },
         { href: "/jornada", label: "Jornada", icon: "clock" },
         { href: "/clientes", label: "Clientes", icon: "users" },
+        { href: "/presupuestos", label: "Presupuestos", icon: "quote" },
         { href: "/mas", label: "Más", icon: "more" },
       ]
     : [

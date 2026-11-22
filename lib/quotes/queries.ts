@@ -1,0 +1,175 @@
+import { getPrisma } from "@/lib/db";
+import { tenantScope } from "@/lib/domain/tenant";
+import type { LineKind, QuoteStatus } from "@/lib/generated/prisma/client";
+import { lineTotalCents } from "@/lib/work-orders/money";
+
+import { formatQuoteNumber, isQuoteExpired, quoteTotals } from "./domain";
+
+export type QuoteListItem = {
+  id: string;
+  number: string;
+  title: string;
+  clientName: string;
+  status: QuoteStatus;
+  validUntil: Date | null;
+  totalCents: number;
+  expired: boolean;
+  createdAt: Date;
+};
+
+/** Presupuestos de la empresa, con su total ya calculado. */
+export async function listQuotes(
+  companyId: string,
+  status?: QuoteStatus,
+): Promise<QuoteListItem[]> {
+  const rows = await getPrisma().quote.findMany({
+    where: {
+      ...tenantScope(companyId),
+      ...(status ? { status } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      status: true,
+      validUntil: true,
+      createdAt: true,
+      client: { select: { name: true } },
+      lines: { select: { quantity: true, unitPriceCents: true } },
+    },
+  });
+
+  const now = new Date();
+
+  return rows.map((row) => ({
+    id: row.id,
+    number: row.number,
+    title: row.title,
+    clientName: row.client.name,
+    status: row.status,
+    validUntil: row.validUntil,
+    totalCents: quoteTotals(row.lines, 21).totalCents,
+    expired: isQuoteExpired(row, now),
+    createdAt: row.createdAt,
+  }));
+}
+
+export type QuoteLineRow = {
+  id: string;
+  kind: LineKind;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+};
+
+export type QuoteDetail = {
+  id: string;
+  number: string;
+  title: string;
+  status: QuoteStatus;
+  clientId: string;
+  clientName: string;
+  clientEmail: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  validUntil: Date | null;
+  taxRate: number;
+  notes: string | null;
+  terms: string | null;
+  sentAt: Date | null;
+  decidedAt: Date | null;
+  convertedWorkOrderId: string | null;
+  createdAt: Date;
+  expired: boolean;
+  lines: QuoteLineRow[];
+  totals: { subtotalCents: number; taxCents: number; totalCents: number };
+};
+
+export async function getQuoteDetail(
+  companyId: string,
+  quoteId: string,
+): Promise<QuoteDetail | null> {
+  const quote = await getPrisma().quote.findFirst({
+    where: { id: quoteId, ...tenantScope(companyId) },
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      status: true,
+      clientId: true,
+      validUntil: true,
+      taxRate: true,
+      notes: true,
+      terms: true,
+      sentAt: true,
+      decidedAt: true,
+      convertedWorkOrderId: true,
+      createdAt: true,
+      client: { select: { name: true, email: true } },
+      project: { select: { id: true, name: true } },
+      lines: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          kind: true,
+          description: true,
+          quantity: true,
+          unitPriceCents: true,
+        },
+      },
+    },
+  });
+
+  if (!quote) {
+    return null;
+  }
+
+  return {
+    ...quote,
+    clientName: quote.client.name,
+    clientEmail: quote.client.email,
+    projectName: quote.project?.name ?? null,
+    projectId: quote.project?.id ?? null,
+    expired: isQuoteExpired(quote, new Date()),
+    lines: quote.lines.map((line) => ({
+      ...line,
+      totalCents: lineTotalCents(line.quantity, line.unitPriceCents),
+    })),
+    totals: quoteTotals(quote.lines, quote.taxRate),
+  };
+}
+
+/**
+ * Siguiente número correlativo del año, por empresa.
+ *
+ * Se calcula contando los del año: es suficiente para este volumen y evita una
+ * tabla de contadores.
+ */
+export async function nextQuoteNumber(companyId: string): Promise<string> {
+  const year = new Date().getFullYear();
+  const prefix = `${year}-`;
+
+  const count = await getPrisma().quote.count({
+    where: {
+      ...tenantScope(companyId),
+      number: { startsWith: prefix },
+    },
+  });
+
+  return formatQuoteNumber(year, count + 1);
+}
+
+/** Obras del cliente, para elegir al crear el presupuesto. */
+export async function listProjectsForClient(
+  companyId: string,
+  clientId: string,
+) {
+  return getPrisma().project.findMany({
+    where: { ...tenantScope(companyId), clientId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true },
+  });
+}

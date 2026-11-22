@@ -37,6 +37,7 @@ model Company {
   attachments Attachment[]
   timeEntries TimeEntry[]
   workOrderLines WorkOrderLine[]
+  quotes         Quote[]
 
   @@map("companies")
 }
@@ -175,6 +176,7 @@ model Client {
   notesLog ClientNote[]
 
   workOrders WorkOrder[]
+  quotes     Quote[]
 
   @@index([companyId, name])
   @@index([companyId, status])
@@ -219,6 +221,7 @@ model Project {
   client  Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   workOrders WorkOrder[]
+  quotes     Quote[]
 
   @@index([companyId])
   @@index([clientId])
@@ -286,6 +289,7 @@ model WorkOrder {
   attachments Attachment[]
   timeEntries  TimeEntry[]
   lines        WorkOrderLine[]
+  quote        Quote?         @relation("QuoteConverted")
 
   @@index([companyId, status])
   @@index([assignedToId])
@@ -411,6 +415,70 @@ model WorkOrderLine {
 
   @@index([workOrderId])
   @@map("work_order_lines")
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+// Presupuesto para un cliente.
+//
+// `number` es correlativo por empresa y año («2026-001»), legible para el
+// cliente. Los importes se calculan desde las líneas; aquí solo se guarda el
+// IVA aplicado.
+model Quote {
+  id        String      @id @default(cuid())
+  companyId String
+  clientId  String
+  projectId String?
+  number    String
+  title     String
+  status    QuoteStatus @default(DRAFT)
+
+  validUntil DateTime?
+  taxRate    Int        @default(21)
+  notes      String?
+  terms      String?
+
+  createdById          String?
+  sentAt               DateTime?
+  decidedAt            DateTime?
+  convertedWorkOrderId String?   @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company            Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  client             Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  project            Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  convertedWorkOrder WorkOrder? @relation("QuoteConverted", fields: [convertedWorkOrderId], references: [id], onDelete: SetNull)
+  lines              QuoteLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([clientId])
+  @@map("quotes")
+}
+
+// Línea de presupuesto. Mismo formato que las del parte para poder copiarlas al
+// convertirlo en trabajo.
+model QuoteLine {
+  id             String   @id @default(cuid())
+  quoteId        String
+  kind           LineKind @default(MATERIAL)
+  description    String
+  quantity       Float    @default(1)
+  unitPriceCents Int
+  createdAt      DateTime @default(now())
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+  @@map("quote_lines")
 }
 
 // Fin del esquema.
