@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ClientForm } from "@/components/clients/client-form";
 import { requireRole } from "@/lib/auth/guards";
-import { getClientDetail } from "@/lib/clients/queries";
+import { getClientDetail, listOwnerOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
 
 export const metadata: Metadata = {
@@ -21,41 +21,56 @@ export default async function EditClientPage({
 }) {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
   const { id } = await params;
-  const client = await getClientDetail(company.id, id);
+
+  const [client, owners] = await Promise.all([
+    getClientDetail(company.id, id),
+    listOwnerOptions(company.id),
+  ]);
 
   if (!client) {
     notFound();
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-6 py-12">
+    <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium tracking-wide text-brand uppercase">
-          {company.name}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
           Editar cliente
         </h1>
+        <p className="text-sm text-ink-soft">{client.name}</p>
       </header>
 
       <ClientForm
         mode="edit"
         clientId={client.id}
+        owners={owners}
         defaults={{
           name: client.name,
           phone: client.phone,
           email: client.email,
           address: client.address,
           notes: client.notes,
+          status: client.status,
+          type: client.type,
+          nif: client.nif,
+          source: client.source,
+          tags: client.tags,
+          contactName: client.contactName,
+          contactRole: client.contactRole,
+          contactPhone: client.contactPhone,
+          ownerId: client.ownerId,
+          nextFollowUpAt: client.nextFollowUpAt
+            ? client.nextFollowUpAt.toISOString().slice(0, 10)
+            : null,
         }}
       />
 
       <Link
-        className="text-sm font-medium text-brand underline underline-offset-4"
         href={`/clientes/${client.id}`}
+        className="text-sm font-medium text-brand underline underline-offset-4"
       >
-        Volver al cliente
+        Volver a la ficha
       </Link>
-    </main>
+    </>
   );
 }

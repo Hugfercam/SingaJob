@@ -20,7 +20,7 @@ export default async function NewWorkOrderPage() {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
 
   const [clients, projects, templates, users] = await Promise.all([
-    listClients(company.id, ""),
+    listClients(company.id),
     listProjectOptions(company.id),
     listTemplates(company.id),
     listAssignableUsers(company.id),

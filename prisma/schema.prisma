@@ -60,6 +60,7 @@ model User {
   sessions       Session[]
   passwordResets PasswordReset[]
   timeEntries    TimeEntry[]
+  ownedClients   Client[]        @relation("ClientOwner")
 
   assignedWorkOrders WorkOrder[] @relation("AssignedWorkOrders")
   createdWorkOrders  WorkOrder[] @relation("CreatedWorkOrders")
@@ -114,6 +115,32 @@ enum ProjectStatus {
 }
 
 // Cliente de la empresa (el que firma el albarán).
+enum ClientStatus {
+  POTENTIAL
+  ACTIVE
+  INACTIVE
+  LOST
+}
+
+enum ClientType {
+  PARTICULAR
+  COMPANY
+  COMMUNITY
+  ADMIN
+}
+
+enum ClientNoteKind {
+  NOTE
+  CALL
+  VISIT
+  EMAIL
+  WHATSAPP
+}
+
+// Cliente de la empresa (el que firma el albarán).
+//
+// Además de los datos de contacto lleva lo que hace falta para gestionarlo como
+// cartera: estado, tipo, etiquetas, responsable, interlocutor y seguimiento.
 model Client {
   id        String   @id @default(cuid())
   companyId String
@@ -122,16 +149,57 @@ model Client {
   email     String?
   address   String?
   notes     String?
+
+  // Ficha de gestión
+  status   ClientStatus @default(POTENTIAL)
+  type     ClientType   @default(PARTICULAR)
+  nif      String?
+  source   String?
+  tags     String[]     @default([])
+
+  // Interlocutor dentro del cliente (administrador de finca, encargado…)
+  contactName  String?
+  contactRole  String?
+  contactPhone String?
+
+  ownerId        String?
+  lastContactAt  DateTime?
+  nextFollowUpAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owner   User?        @relation("ClientOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   projects Project[]
+  notesLog ClientNote[]
 
   workOrders WorkOrder[]
 
   @@index([companyId, name])
+  @@index([companyId, status])
+  @@index([companyId, lastContactAt])
   @@map("clients")
+}
+
+// Actividad de un cliente: llamada, visita, correo, WhatsApp o nota suelta.
+//
+// Es la memoria de la relación: quién habló, cuándo y de qué. La pestaña de
+// actividad se construye con esto.
+model ClientNote {
+  id         String          @id @default(cuid())
+  companyId  String
+  clientId   String
+  kind       ClientNoteKind  @default(NOTE)
+  body       String
+  authorId   String?
+  occurredAt DateTime        @default(now())
+  createdAt  DateTime        @default(now())
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, occurredAt])
+  @@map("client_notes")
 }
 
 // Obra o proyecto de un cliente.

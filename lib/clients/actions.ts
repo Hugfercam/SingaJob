@@ -9,11 +9,17 @@ import { isValidEmail, normalizeEmail } from "@/lib/domain/email";
 import { isProjectStatus } from "@/lib/domain/projects";
 import { tenantScope } from "@/lib/domain/tenant";
 import { readField } from "@/lib/forms";
-import { Role } from "@/lib/generated/prisma/client";
+import { Role, type ClientStatus, type ClientType } from "@/lib/generated/prisma/client";
+
+import { isClientStatus, isClientType, isNoteKind, parseTags } from "./domain";
 
 const MAX_NAME_LENGTH = 120;
 const MAX_PHONE_LENGTH = 40;
 const MAX_ADDRESS_LENGTH = 200;
+const MAX_NIF_LENGTH = 20;
+const MAX_SOURCE_LENGTH = 60;
+const MAX_CONTACT_LENGTH = 120;
+const MAX_NOTE_LENGTH = 2000;
 
 export type ClientFormValues = {
   name: string;
@@ -21,6 +27,16 @@ export type ClientFormValues = {
   email: string;
   address: string;
   notes: string;
+  status: ClientStatus;
+  type: ClientType;
+  nif: string;
+  source: string;
+  tags: string;
+  contactName: string;
+  contactRole: string;
+  contactPhone: string;
+  ownerId: string;
+  nextFollowUpAt: string;
 };
 
 export type ClientFormState =
@@ -30,6 +46,8 @@ export type ClientFormState =
 export type ProjectFormState =
   | { error: string; values?: { name: string; address: string } }
   | null;
+
+export type NoteFormState = { error: string } | { ok: true } | null;
 
 function readOptional(formData: FormData, key: string): string | null {
   const value = readField(formData, key);
@@ -47,6 +65,16 @@ type ClientValidation =
         email: string | null;
         address: string | null;
         notes: string | null;
+        status: ClientStatus;
+        type: ClientType;
+        nif: string | null;
+        source: string | null;
+        tags: string[];
+        contactName: string | null;
+        contactRole: string | null;
+        contactPhone: string | null;
+        ownerId: string | null;
+        nextFollowUpAt: Date | null;
       };
     }
   | { ok: false; error: string; values: ClientFormValues };
@@ -59,12 +87,36 @@ function validateClient(formData: FormData): ClientValidation {
   const address = readOptional(formData, "address");
   const notes = readOptional(formData, "notes");
 
+  const rawStatus = readField(formData, "status") || "POTENTIAL";
+  const rawType = readField(formData, "type") || "PARTICULAR";
+  const status: ClientStatus = isClientStatus(rawStatus) ? rawStatus : "POTENTIAL";
+  const type: ClientType = isClientType(rawType) ? rawType : "PARTICULAR";
+
+  const nif = readOptional(formData, "nif");
+  const source = readOptional(formData, "source");
+  const tagsInput = readField(formData, "tags");
+  const contactName = readOptional(formData, "contactName");
+  const contactRole = readOptional(formData, "contactRole");
+  const contactPhone = readOptional(formData, "contactPhone");
+  const ownerId = readOptional(formData, "ownerId");
+  const followUpRaw = readField(formData, "nextFollowUpAt");
+
   const values: ClientFormValues = {
     name,
     phone: phone ?? "",
     email,
     address: address ?? "",
     notes: notes ?? "",
+    status,
+    type,
+    nif: nif ?? "",
+    source: source ?? "",
+    tags: tagsInput,
+    contactName: contactName ?? "",
+    contactRole: contactRole ?? "",
+    contactPhone: contactPhone ?? "",
+    ownerId: ownerId ?? "",
+    nextFollowUpAt: followUpRaw,
   };
 
   if (!name) {
@@ -91,6 +143,36 @@ function validateClient(formData: FormData): ClientValidation {
     return { ok: false, error: "Esa dirección es demasiado larga.", values };
   }
 
+  if (nif && nif.length > MAX_NIF_LENGTH) {
+    return { ok: false, error: "Ese NIF es demasiado largo.", values };
+  }
+
+  if (source && source.length > MAX_SOURCE_LENGTH) {
+    return { ok: false, error: "El origen es demasiado largo.", values };
+  }
+
+  for (const [label, value] of [
+    ["nombre del contacto", contactName],
+    ["cargo del contacto", contactRole],
+  ] as const) {
+    if (value && value.length > MAX_CONTACT_LENGTH) {
+      return { ok: false, error: `El ${label} es demasiado largo.`, values };
+    }
+  }
+
+  // La fecha llega como `YYYY-MM-DD` del campo de fecha.
+  let nextFollowUpAt: Date | null = null;
+
+  if (followUpRaw) {
+    const parsed = new Date(`${followUpRaw}T09:00:00`);
+
+    if (Number.isNaN(parsed.getTime())) {
+      return { ok: false, error: "Esa fecha de seguimiento no es válida.", values };
+    }
+
+    nextFollowUpAt = parsed;
+  }
+
   return {
     ok: true,
     values,
@@ -100,8 +182,28 @@ function validateClient(formData: FormData): ClientValidation {
       email: email.length > 0 ? email : null,
       address,
       notes,
+      status,
+      type,
+      nif,
+      source,
+      tags: parseTags(tagsInput),
+      contactName,
+      contactRole,
+      contactPhone,
+      ownerId,
+      nextFollowUpAt,
     },
   };
+}
+
+/** Comprueba que el responsable elegido es de la empresa. */
+async function isCompanyUser(companyId: string, userId: string): Promise<boolean> {
+  const user = await getPrisma().user.findFirst({
+    where: { id: userId, ...tenantScope(companyId) },
+    select: { id: true },
+  });
+
+  return Boolean(user);
 }
 
 export async function createClient(
@@ -113,6 +215,13 @@ export async function createClient(
 
   if (!validation.ok) {
     return { error: validation.error, values: validation.values };
+  }
+
+  if (validation.data.ownerId && !(await isCompanyUser(auth.company.id, validation.data.ownerId))) {
+    return {
+      error: "Ese responsable no es de tu empresa.",
+      values: validation.values,
+    };
   }
 
   const client = await getPrisma().client.create({
@@ -141,6 +250,13 @@ export async function updateClient(
     return { error: validation.error, values: validation.values };
   }
 
+  if (validation.data.ownerId && !(await isCompanyUser(auth.company.id, validation.data.ownerId))) {
+    return {
+      error: "Ese responsable no es de tu empresa.",
+      values: validation.values,
+    };
+  }
+
   const updated = await getPrisma().client.updateMany({
     where: { id: clientId, ...tenantScope(auth.company.id) },
     data: validation.data,
@@ -153,6 +269,100 @@ export async function updateClient(
   revalidatePath("/clientes");
   revalidatePath(`/clientes/${clientId}`);
   redirect(`/clientes/${clientId}`);
+}
+
+/**
+ * Registra actividad en la ficha del cliente.
+ *
+ * Además de guardar la nota, actualiza `lastContactAt` si es contacto real
+ * (llamada, visita, correo o WhatsApp) y limpia el seguimiento si se ha hecho.
+ */
+export async function addClientNote(
+  _previousState: NoteFormState,
+  formData: FormData,
+): Promise<NoteFormState> {
+  const auth = await requireRole(Role.ADMIN, Role.MANAGER);
+
+  const clientId = readField(formData, "clientId");
+  const rawKind = readField(formData, "kind") || "NOTE";
+  const kind = isNoteKind(rawKind) ? rawKind : "NOTE";
+  const body = readField(formData, "body").trim();
+
+  if (!clientId) {
+    return { error: "Falta el cliente." };
+  }
+
+  if (body.length === 0) {
+    return { error: "Escribe qué ha pasado." };
+  }
+
+  if (body.length > MAX_NOTE_LENGTH) {
+    return { error: `La nota no puede pasar de ${MAX_NOTE_LENGTH} caracteres.` };
+  }
+
+  const prisma = getPrisma();
+
+  const client = await prisma.client.findFirst({
+    where: { id: clientId, ...tenantScope(auth.company.id) },
+    select: { id: true },
+  });
+
+  if (!client) {
+    return { error: "Ese cliente no existe en tu empresa." };
+  }
+
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.clientNote.create({
+      data: {
+        companyId: auth.company.id,
+        clientId: client.id,
+        kind,
+        body,
+        authorId: auth.user.id,
+        occurredAt: now,
+      },
+    }),
+    // Una nota suelta no cuenta como contacto: hablar con el cliente sí.
+    ...(kind === "NOTE"
+      ? []
+      : [
+          prisma.client.update({
+            where: { id: client.id },
+            data: { lastContactAt: now, nextFollowUpAt: null },
+          }),
+        ]),
+  ]);
+
+  revalidatePath(`/clientes/${clientId}`);
+  revalidatePath("/clientes");
+
+  return { ok: true };
+}
+
+/** Cambio rápido de estado desde la ficha. */
+export async function setClientStatus(formData: FormData): Promise<void> {
+  const auth = await requireRole(Role.ADMIN, Role.MANAGER);
+
+  const clientId = readField(formData, "clientId");
+  const status = readField(formData, "status");
+
+  if (!clientId || !isClientStatus(status)) {
+    return;
+  }
+
+  const updated = await getPrisma().client.updateMany({
+    where: { id: clientId, ...tenantScope(auth.company.id) },
+    data: { status },
+  });
+
+  if (updated.count === 0) {
+    return;
+  }
+
+  revalidatePath(`/clientes/${clientId}`);
+  revalidatePath("/clientes");
 }
 
 export async function createProject(

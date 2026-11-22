@@ -2,12 +2,18 @@
 
 import { useActionState } from "react";
 
-import { controlClass } from "@/components/ui/primitives";
+import { buttonClass, controlClass, Field } from "@/components/ui/primitives";
 import {
   createClient,
   updateClient,
   type ClientFormState,
 } from "@/lib/clients/actions";
+import {
+  CLIENT_STATUSES,
+  CLIENT_TYPES,
+  clientStatusLabel,
+  clientTypeLabel,
+} from "@/lib/clients/domain";
 
 const fieldClass = controlClass;
 
@@ -17,16 +23,28 @@ type Defaults = {
   email?: string | null;
   address?: string | null;
   notes?: string | null;
+  status?: string;
+  type?: string;
+  nif?: string | null;
+  source?: string | null;
+  tags?: string[];
+  contactName?: string | null;
+  contactRole?: string | null;
+  contactPhone?: string | null;
+  ownerId?: string | null;
+  nextFollowUpAt?: string | null;
 };
 
 export function ClientForm({
   mode,
   clientId,
   defaults,
+  owners = [],
 }: {
   mode: "create" | "edit";
   clientId?: string;
   defaults?: Defaults;
+  owners?: { id: string; name: string }[];
 }) {
   const action = mode === "create" ? createClient : updateClient;
   const [state, formAction, pending] = useActionState(
@@ -43,71 +61,200 @@ export function ClientForm({
       {state?.error ? (
         <p
           role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {state.error}
         </p>
       ) : null}
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Nombre
+      <Field label="Nombre o razón social" htmlFor="name" required>
         <input
+          id="name"
           name="name"
-          type="text"
-          required
-          autoComplete="off"
           defaultValue={state?.values?.name ?? defaults?.name ?? ""}
+          required
+          maxLength={120}
           className={fieldClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Teléfono
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Estado" htmlFor="status">
+          <select
+            id="status"
+            name="status"
+            defaultValue={defaults?.status ?? "POTENTIAL"}
+            className={fieldClass}
+          >
+            {CLIENT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {clientStatusLabel(status)}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Tipo" htmlFor="type">
+          <select
+            id="type"
+            name="type"
+            defaultValue={defaults?.type ?? "PARTICULAR"}
+            className={fieldClass}
+          >
+            {CLIENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {clientTypeLabel(type)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <Field label="Teléfono" htmlFor="phone">
         <input
+          id="phone"
           name="phone"
           type="tel"
-          inputMode="tel"
-          defaultValue={state?.values?.phone ?? defaults?.phone ?? ""}
+          defaultValue={defaults?.phone ?? ""}
+          maxLength={40}
           className={fieldClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Email
+      <Field label="Email" htmlFor="email">
         <input
+          id="email"
           name="email"
           type="email"
-          inputMode="email"
-          defaultValue={state?.values?.email ?? defaults?.email ?? ""}
+          defaultValue={defaults?.email ?? ""}
           className={fieldClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Dirección
+      <Field label="Dirección" htmlFor="address">
         <input
+          id="address"
           name="address"
-          type="text"
-          autoComplete="street-address"
-          defaultValue={state?.values?.address ?? defaults?.address ?? ""}
+          defaultValue={defaults?.address ?? ""}
+          maxLength={200}
           className={fieldClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Notas
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="NIF / CIF" htmlFor="nif">
+          <input
+            id="nif"
+            name="nif"
+            defaultValue={defaults?.nif ?? ""}
+            maxLength={20}
+            className={fieldClass}
+          />
+        </Field>
+
+        <Field label="Origen" htmlFor="source" hint="Cómo llegó.">
+          <input
+            id="source"
+            name="source"
+            defaultValue={defaults?.source ?? ""}
+            maxLength={60}
+            className={fieldClass}
+          />
+        </Field>
+      </div>
+
+      <Field
+        label="Etiquetas"
+        htmlFor="tags"
+        hint="Separadas por comas: urgente, comunidad, obra grande."
+      >
+        <input
+          id="tags"
+          name="tags"
+          defaultValue={(defaults?.tags ?? []).join(", ")}
+          className={fieldClass}
+        />
+      </Field>
+
+      <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+        Interlocutor
+      </p>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Nombre" htmlFor="contactName">
+          <input
+            id="contactName"
+            name="contactName"
+            defaultValue={defaults?.contactName ?? ""}
+            maxLength={120}
+            className={fieldClass}
+          />
+        </Field>
+
+        <Field label="Cargo" htmlFor="contactRole">
+          <input
+            id="contactRole"
+            name="contactRole"
+            defaultValue={defaults?.contactRole ?? ""}
+            maxLength={120}
+            className={fieldClass}
+          />
+        </Field>
+      </div>
+
+      <Field label="Teléfono del contacto" htmlFor="contactPhone">
+        <input
+          id="contactPhone"
+          name="contactPhone"
+          type="tel"
+          defaultValue={defaults?.contactPhone ?? ""}
+          maxLength={40}
+          className={fieldClass}
+        />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Responsable" htmlFor="ownerId">
+          <select
+            id="ownerId"
+            name="ownerId"
+            defaultValue={defaults?.ownerId ?? ""}
+            className={fieldClass}
+          >
+            <option value="">Sin responsable</option>
+            {owners.map((owner) => (
+              <option key={owner.id} value={owner.id}>
+                {owner.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Seguimiento" htmlFor="nextFollowUpAt">
+          <input
+            id="nextFollowUpAt"
+            name="nextFollowUpAt"
+            type="date"
+            defaultValue={defaults?.nextFollowUpAt ?? ""}
+            className={fieldClass}
+          />
+        </Field>
+      </div>
+
+      <Field label="Notas" htmlFor="notes">
         <textarea
+          id="notes"
           name="notes"
           rows={3}
-          defaultValue={state?.values?.notes ?? defaults?.notes ?? ""}
+          defaultValue={defaults?.notes ?? ""}
           className={fieldClass}
         />
-      </label>
+      </Field>
 
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 tap inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-base font-medium text-paper transition-colors hover:bg-brand/90 disabled:opacity-50"
+        className={buttonClass({ size: "lg", className: "w-full" })}
       >
         {pending
           ? "Guardando…"

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { requireRole } from "@/lib/auth/guards";
 import { ClientForm } from "@/components/clients/client-form";
+import { requireRole } from "@/lib/auth/guards";
+import { listOwnerOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
 
 export const metadata: Metadata = {
@@ -14,27 +15,27 @@ export const instant = false;
 
 export default async function NewClientPage() {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
+  const owners = await listOwnerOptions(company.id);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-6 py-12">
+    <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium tracking-wide text-brand uppercase">
-          {company.name}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight">Nuevo cliente</h1>
+        <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
+          Nuevo cliente
+        </h1>
         <p className="text-sm text-ink-soft">
-          Solo el nombre es obligatorio. Podrás añadir obras después.
+          Lo mínimo es el nombre. El resto se puede completar después.
         </p>
       </header>
 
-      <ClientForm mode="create" />
+      <ClientForm mode="create" owners={owners} />
 
       <Link
-        className="text-sm font-medium text-brand underline underline-offset-4"
         href="/clientes"
+        className="text-sm font-medium text-brand underline underline-offset-4"
       >
         Volver a clientes
       </Link>
-    </main>
+    </>
   );
 }
