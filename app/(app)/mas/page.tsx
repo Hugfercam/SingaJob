@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { InstallButton } from "@/components/pwa/install-button";
 import { logout } from "@/lib/auth/actions";
 import { requireSession } from "@/lib/auth/guards";
 import { Button, Card, SectionTitle } from "@/components/ui/primitives";
@@ -52,6 +53,10 @@ export default async function MorePage() {
           </Link>
         ))}
       </Card>
+
+      <SectionTitle>Aplicación</SectionTitle>
+
+      <InstallButton />
 
       <p className="text-xs text-ink-soft">
         El botón <strong className="font-semibold">Modo obra</strong> de arriba
