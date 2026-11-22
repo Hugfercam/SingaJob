@@ -12,6 +12,18 @@ sale solo. Con o sin cobertura.
 
 ---
 
+## Capturas
+
+![Landing de SignaJob: panel marino con el titular y un albarán firmado](docs/screenshots/landing.webp)
+
+*La landing. El albarán de la portada es un documento real generado por la app, no una maqueta.*
+
+![Pantalla de acceso](docs/screenshots/acceso.webp)
+
+*Acceso, con recuperación de contraseña por enlace.*
+
+> Capturas del panel, del parte firmado y del tablero de equipo: en preparación.
+
 ## El problema
 
 Una empresa de ocho personas no necesita un ERP: necesita que el parte se cierre
