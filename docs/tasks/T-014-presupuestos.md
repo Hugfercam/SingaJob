@@ -1,6 +1,6 @@
 # T-014 — Presupuestos
 
-- **Estado:** En curso — datos, pantallas y conversión hechos; faltan PDF y envío
+- **Estado:** Terminada
 - **Prioridad:** Alta
 - **Fecha de creación:** 2026-11-22
 - **Última actualización:** 2026-11-22
@@ -34,10 +34,19 @@ copiar nada a mano**.
 - Un presupuesto aceptado **no caduca** aunque pase la fecha: la fecha era para
   decidir, no para perder el acuerdo.
 
-**Pendiente (siguiente entrega):**
+**Segunda entrega (2026-11-22):**
 
-- **PDF del presupuesto** y envío al cliente por correo (el módulo de correo ya
-  existe y acepta adjuntos).
+- **PDF del presupuesto** (`lib/pdf/quote.tsx` + `lib/pdf/quote-build.ts`): misma
+  familia visual que el albarán, con líneas, subtotal, IVA y total.
+- **Descarga** por `GET /api/presupuestos/[id]/pdf`.
+- **Envío al cliente** por `POST /api/presupuestos/[id]/enviar`, con el PDF
+  adjunto y plantilla propia. Si sale bien y estaba en borrador, **pasa a
+  «enviado» con su fecha**.
+- Botones «Descargar PDF» y «Enviar al cliente» en la ficha, con el destinatario
+  a la vista.
+
+**Pendiente:**
+
 - Editar los datos del presupuesto (título, validez, IVA) después de crearlo.
 - Duplicar un presupuesto («como el del baño, con precios de hoy»).
 - Plantillas de partidas frecuentes y autocompletar precios (ver ROADMAP).
@@ -61,6 +70,9 @@ copiar nada a mano**.
 | Ficha | Líneas, subtotal **277,40**, IVA **58,25**, total **335,65** |
 | Estado aceptado | Aparece «Convertir en parte» y **las líneas dejan de ser editables** |
 | Alta | `/presupuestos/nuevo` responde 200 |
+| **PDF del presupuesto** | **200, 3 821 bytes, cabecera `%PDF-`** |
+| Envío al cliente | Llegó a Resend y devolvió su rechazo real por `example.com`: el PDF se generó y se adjuntó |
+| Envío sin email del cliente | 400 «El cliente no tiene email…» |
 
 **No verificado:** crear un presupuesto y convertirlo desde la interfaz (son
 Server Actions que no se pueden lanzar desde la línea de comandos). La lógica de

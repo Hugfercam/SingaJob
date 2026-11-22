@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { QuoteActions } from "@/components/quotes/quote-actions";
 import { QuoteLineForm } from "@/components/quotes/quote-line-form";
 import { buttonClass, Card, SectionTitle, StatusBadge } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
@@ -130,6 +131,15 @@ export default async function QuoteDetailPage({
         </Card>
 
         {editable ? <QuoteLineForm quoteId={quote.id} /> : null}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <SectionTitle>Documento</SectionTitle>
+        <QuoteActions
+          quoteId={quote.id}
+          clientEmail={quote.clientEmail}
+          disabled={!editable}
+        />
       </section>
 
       <section className="flex flex-col gap-2">

@@ -204,3 +204,54 @@ export function albaranEmail({
 
   return { subject, html, text };
 }
+export function quoteEmail({
+  companyName,
+  clientName,
+  title,
+  number,
+  total,
+  validUntil,
+}: {
+  companyName: string;
+  clientName: string;
+  title: string;
+  number: string;
+  total: string;
+  validUntil: Date | null;
+}): EmailContent {
+  const limit = validUntil
+    ? new Intl.DateTimeFormat("es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(validUntil)
+    : null;
+
+  const subject = `Presupuesto ${number} · ${title}`;
+
+  const text = [
+    `Hola ${clientName}:`,
+    "",
+    `Te enviamos el presupuesto «${title}» (Nº ${number}) por un total de ${total}.`,
+    ...(limit ? [`Es válido hasta el ${limit}.`] : []),
+    "",
+    "Va adjunto en PDF. Cualquier duda, responde a este correo.",
+    "",
+    companyName,
+  ].join("\n");
+
+  const html = layout({
+    preview: `Presupuesto ${number}: ${title}`,
+    eyebrow: "Presupuesto",
+    title: `Presupuesto ${escapeHtml(number)}`,
+    body: [
+      `Hola <strong>${escapeHtml(clientName)}</strong>:`,
+      `Te enviamos el presupuesto «${escapeHtml(title)}» por un total de <strong>${escapeHtml(total)}</strong>.`,
+      ...(limit ? [`Es válido hasta el ${escapeHtml(limit)}.`] : []),
+      "Va adjunto en PDF. Si algo no cuadra, responde a este correo y lo revisamos.",
+      `<strong>${escapeHtml(companyName)}</strong>`,
+    ],
+  });
+
+  return { subject, html, text };
+}
