@@ -14,6 +14,7 @@ export type TeamMember = {
   name: string;
   role: Role;
   skills: string[];
+  phone: string | null;
   openCount: number;
   completedThisWeek: number;
   hoursThisWeekMs: number;
@@ -67,7 +68,7 @@ export async function getTeamBoard(
       prisma.user.findMany({
         where: { ...tenantScope(companyId), active: true },
         orderBy: [{ role: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, role: true, skills: true },
+        select: { id: true, name: true, role: true, skills: true, phone: true },
       }),
       prisma.workOrder.findMany({
         where: {
@@ -132,6 +133,7 @@ export async function getTeamBoard(
       name: user.name,
       role: user.role,
       skills: user.skills,
+      phone: user.phone,
       openCount: mine.length,
       completedThisWeek: completedByUser.get(user.id) ?? 0,
       hoursThisWeekMs: myEntries.reduce(

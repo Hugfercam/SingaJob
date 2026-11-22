@@ -54,6 +54,8 @@ model User {
   active       Boolean  @default(true)
   // Especialidades para repartir trabajo: fontanería, electricidad…
   skills       String[] @default([])
+  // Teléfono de contacto directo (llamada y WhatsApp).
+  phone        String?
   // Hash en formato versionado (`scrypt$N$r$p$sal$hash`). Nunca la contraseña.
   passwordHash String
   createdAt    DateTime @default(now())

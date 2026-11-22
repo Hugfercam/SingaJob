@@ -63,3 +63,27 @@ una actualización simple filtrada por empresa.
 - Siguiente paso natural: disponibilidad (vacaciones) y planificación por días.
 - Riesgo: las especialidades son texto libre, igual que las etiquetas de
   cliente; si se usan mucho, conviene un catálogo.
+
+## 6. Contacto directo con el empleado (2026-11-22)
+
+**Añadido:** el usuario gana `phone` (migración `20261122130000`) y la tarjeta
+del equipo lleva botones para **WhatsApp**, **llamar** y **email**, más el
+teléfono a la vista. El mismo formulario que guarda las especialidades guarda el
+teléfono.
+
+**Detalle técnico:** el enlace de WhatsApp se construye con `lib/domain/phone.ts`
+(antes vivía en el dominio de clientes), que normaliza espacios, guiones y añade
+el prefijo 34 cuando el número tiene nueve cifras.
+
+**Validado:**
+
+| Prueba | Resultado |
+|---|---|
+| `lint`, `typecheck`, **175 pruebas**, `build` | Correcto |
+| Tarjeta con teléfono real | En el HTML: «WhatsApp», `wa.me/34612345678`, «Llamar», `tel:612345678`, «Email» y el teléfono |
+| Pruebas nuevas | 5: enlaces `tel:` y de WhatsApp, con prefijo y sin inventar |
+
+**No verificado:** abrir WhatsApp desde el móvil (requiere un dispositivo real).
+
+**Pendiente:** la comunicación inversa (que el técnico vea el teléfono de su jefe
+desde **Más**) y avisos automáticos al asignar un parte.

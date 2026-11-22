@@ -64,6 +64,7 @@ const NOTE_LABELS: Record<ClientNoteKind, string> = {
 };
 
 export { parseTags } from "@/lib/domain/tags";
+export { whatsappLink } from "@/lib/domain/phone";
 
 export function isClientStatus(value: string): value is ClientStatus {
   return (CLIENT_STATUSES as string[]).includes(value);
@@ -91,29 +92,6 @@ export function clientTypeLabel(type: ClientType): string {
 
 export function noteKindLabel(kind: ClientNoteKind): string {
   return NOTE_LABELS[kind];
-}
-
-export function whatsappLink(phone: string | null): string | null {
-  if (!phone) {
-    return null;
-  }
-
-  let digits = phone.replace(/[^\d]/g, "");
-
-  if (digits.length === 0) {
-    return null;
-  }
-
-  if (digits.startsWith("00")) {
-    digits = digits.slice(2);
-  }
-
-  // Número español de nueve cifras sin prefijo.
-  if (digits.length === 9) {
-    digits = `34${digits}`;
-  }
-
-  return digits.length >= 10 ? `https://wa.me/${digits}` : null;
 }
 
 /** Días desde la última vez que se habló con el cliente. */

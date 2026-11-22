@@ -11,7 +11,8 @@ import { tenantScope } from "@/lib/domain/tenant";
 import { Role } from "@/lib/generated/prisma/client";
 import { revokeInvitation } from "@/lib/invitations/actions";
 import { listPendingInvitations } from "@/lib/invitations/queries";
-import { assignWorkOrder, updateUserSkills } from "@/lib/team/actions";
+import { assignWorkOrder, updateUserContact } from "@/lib/team/actions";
+import { telLink, whatsappLink } from "@/lib/domain/phone";
 import { getTeamBoard } from "@/lib/team/queries";
 import { formatClock, formatDuration } from "@/lib/time-tracking/format";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
@@ -178,6 +179,42 @@ export default async function TeamPage() {
                   </span>
                 </div>
 
+                {member.phone || emailById.get(member.id) ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {whatsappLink(member.phone) ? (
+                      <a
+                        href={whatsappLink(member.phone) ?? "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={buttonClass({ variant: "secondary", size: "sm" })}
+                      >
+                        WhatsApp
+                      </a>
+                    ) : null}
+                    {telLink(member.phone) ? (
+                      <a
+                        href={telLink(member.phone) ?? "#"}
+                        className={buttonClass({ variant: "secondary", size: "sm" })}
+                      >
+                        Llamar
+                      </a>
+                    ) : null}
+                    {emailById.get(member.id) ? (
+                      <a
+                        href={`mailto:${emailById.get(member.id)}`}
+                        className={buttonClass({ variant: "ghost", size: "sm" })}
+                      >
+                        Email
+                      </a>
+                    ) : null}
+                    {member.phone ? (
+                      <span className="tabular self-center text-xs text-ink-soft">
+                        {member.phone}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
                   <span>
                     {member.openCount} {member.openCount === 1 ? "abierto" : "abiertos"}
@@ -219,21 +256,32 @@ export default async function TeamPage() {
                   </span>
                 ) : null}
 
-                <form action={updateUserSkills} className="flex gap-2">
+                <form action={updateUserContact} className="flex flex-col gap-1.5">
                   <input type="hidden" name="userId" value={member.id} />
-                  <input
-                    name="skills"
-                    defaultValue={member.skills.join(", ")}
-                    placeholder="Especialidades: fontanería, electricidad"
-                    aria-label={`Especialidades de ${member.name}`}
-                    className="tap min-w-0 flex-1 rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink"
-                  />
-                  <button
-                    type="submit"
-                    className={buttonClass({ variant: "ghost", size: "sm" })}
-                  >
-                    Guardar
-                  </button>
+                  <div className="flex gap-2">
+                    <input
+                      name="phone"
+                      type="tel"
+                      defaultValue={member.phone ?? ""}
+                      placeholder="Teléfono"
+                      aria-label={`Teléfono de ${member.name}`}
+                      maxLength={40}
+                      className="tap w-36 rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+                    />
+                    <input
+                      name="skills"
+                      defaultValue={member.skills.join(", ")}
+                      placeholder="Especialidades: fontanería, electricidad"
+                      aria-label={`Especialidades de ${member.name}`}
+                      className="tap min-w-0 flex-1 rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+                    />
+                    <button
+                      type="submit"
+                      className={buttonClass({ variant: "ghost", size: "sm" })}
+                    >
+                      Guardar
+                    </button>
+                  </div>
                 </form>
               </Card>
             </li>

@@ -57,20 +57,30 @@ export async function assignWorkOrder(formData: FormData): Promise<void> {
   revalidatePath(`/partes/${workOrder.id}`);
 }
 
-/** Especialidades del técnico, para repartir mejor el trabajo. */
-export async function updateUserSkills(formData: FormData): Promise<void> {
+/**
+ * Teléfono y especialidades del empleado.
+ *
+ * El teléfono es lo que permite que el jefe le escriba por WhatsApp desde la
+ * propia tarjeta del equipo.
+ */
+export async function updateUserContact(formData: FormData): Promise<void> {
   const auth = await requireRole(Role.ADMIN, Role.MANAGER);
 
   const userId = readField(formData, "userId");
+  const phone = readField(formData, "phone").trim();
   const skills = parseTags(readField(formData, "skills"));
 
   if (!userId) {
     return;
   }
 
+  if (phone.length > 40) {
+    return;
+  }
+
   await getPrisma().user.updateMany({
     where: { id: userId, ...tenantScope(auth.company.id) },
-    data: { skills },
+    data: { skills, phone: phone.length > 0 ? phone : null },
   });
 
   revalidatePath("/equipo");
