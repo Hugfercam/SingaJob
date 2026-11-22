@@ -43,6 +43,22 @@ export function InviteForm({
     }
   }
 
+  // Mensaje listo para WhatsApp o para el cliente de correo del propio jefe.
+  const inviteText = absoluteLink
+    ? `Te invito a SignaJob, donde apuntamos los partes de trabajo y el cliente firma desde el móvil. Entra aquí y crea tu cuenta:\n\n${absoluteLink}\n\nEl enlace caduca en 7 días y solo sirve una vez.`
+    : "";
+
+  function whatsappHref() {
+    return `https://wa.me/?text=${encodeURIComponent(inviteText)}`;
+  }
+
+  function mailtoFor(email?: string) {
+    const subject = "Tu invitación a SignaJob";
+    const to = email ? encodeURIComponent(email) : "";
+
+    return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inviteText)}`;
+  }
+
   return (
     <form action={formAction} className="flex flex-col gap-3">
       {state?.status === "error" ? (
@@ -62,13 +78,37 @@ export function InviteForm({
               <code className="break-all rounded bg-surface px-2 py-1 text-xs text-ink">
                 {absoluteLink}
               </code>
-              <button
-                type="button"
-                onClick={copyLink}
-                className="self-start tap rounded-control border border-brand px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand-soft"
-              >
-                {copied ? "Copiado" : "Copiar enlace"}
-              </button>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  className="self-start tap rounded-control border border-brand px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand-soft"
+                >
+                  {copied ? "Copiado" : "Copiar enlace"}
+                </button>
+
+                <a
+                  href={whatsappHref()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="self-start tap rounded-control border border-brand px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand-soft"
+                >
+                  Enviar por WhatsApp
+                </a>
+
+                <a
+                  href={mailtoFor(state.email)}
+                  className="self-start tap rounded-control border border-brand px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand-soft"
+                >
+                  Enviar por email
+                </a>
+              </div>
+
+              <p className="text-xs text-ink-soft">
+                Si el correo automático no llega, estos dos lo mandan desde tu
+                propio móvil.
+              </p>
             </>
           ) : null}
         </div>
