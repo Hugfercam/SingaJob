@@ -14,15 +14,25 @@ sale solo. Con o sin cobertura.
 
 ## Capturas
 
-![Landing de SignaJob: panel marino con el titular y un albarán firmado](docs/screenshots/landing.webp)
+![Panel "Hoy" con cifras, avisos y actividad de la semana](docs/screenshots/hoy.webp)
 
-*La landing. El albarán de la portada es un documento real generado por la app, no una maqueta.*
+*El panel de la oficina: qué hay abierto, qué requiere atención y cómo va la semana.*
+
+![Parte con materiales, foto del trabajo y firma del cliente](docs/screenshots/parte.webp)
+
+*Un parte en curso: materiales con importe, foto del trabajo y firma del cliente.*
+
+![Tablero de equipo con carga por persona](docs/screenshots/equipo.webp)
+
+*Equipo: quién está trabajando, qué lleva encima y sus especialidades.*
+
+![Landing de SignaJob](docs/screenshots/landing.webp)
+
+*La landing. El albarán de la portada es un documento real generado por la app.*
 
 ![Pantalla de acceso](docs/screenshots/acceso.webp)
 
 *Acceso, con recuperación de contraseña por enlace.*
-
-> Capturas del panel, del parte firmado y del tablero de equipo: en preparación.
 
 ## El problema
 
