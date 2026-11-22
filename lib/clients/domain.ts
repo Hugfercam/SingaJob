@@ -63,6 +63,8 @@ const NOTE_LABELS: Record<ClientNoteKind, string> = {
   WHATSAPP: "WhatsApp",
 };
 
+export { parseTags } from "@/lib/domain/tags";
+
 export function isClientStatus(value: string): value is ClientStatus {
   return (CLIENT_STATUSES as string[]).includes(value);
 }
@@ -91,48 +93,6 @@ export function noteKindLabel(kind: ClientNoteKind): string {
   return NOTE_LABELS[kind];
 }
 
-const MAX_TAGS = 10;
-const MAX_TAG_LENGTH = 24;
-
-/**
- * Convierte «urgente, comunidad,  repetido » en etiquetas limpias.
- * Sin repetidas y con límite, para que el campo no se convierta en un texto
- * libre inmanejable.
- */
-export function parseTags(input: string): string[] {
-  const seen = new Set<string>();
-  const tags: string[] = [];
-
-  for (const raw of input.split(",")) {
-    const tag = raw.trim().replace(/\s+/g, " ").slice(0, MAX_TAG_LENGTH);
-
-    if (tag.length === 0) {
-      continue;
-    }
-
-    const key = tag.toLowerCase();
-
-    if (seen.has(key)) {
-      continue;
-    }
-
-    seen.add(key);
-    tags.push(tag);
-
-    if (tags.length >= MAX_TAGS) {
-      break;
-    }
-  }
-
-  return tags;
-}
-
-/**
- * Enlace de WhatsApp a partir de un teléfono español.
- *
- * Se queda solo con los dígitos y añade el prefijo del país si falta: un
- * teléfono con espacios o guiones no sirve en `wa.me`.
- */
 export function whatsappLink(phone: string | null): string | null {
   if (!phone) {
     return null;

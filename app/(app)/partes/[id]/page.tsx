@@ -17,12 +17,13 @@ import {
   type Tone,
 } from "@/components/ui/primitives";
 import { requireSession } from "@/lib/auth/guards";
+import { assignWorkOrder } from "@/lib/team/actions";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
 import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { formatCoordinates } from "@/lib/work-orders/format";
 import { linesTotalCents, listLines } from "@/lib/work-orders/lines";
 import { formatCents } from "@/lib/work-orders/money";
-import { getWorkOrder } from "@/lib/work-orders/queries";
+import { getWorkOrder, listAssignableUsers } from "@/lib/work-orders/queries";
 
 export const metadata: Metadata = {
   title: "Parte",
@@ -66,6 +67,10 @@ export default async function WorkOrderPage({
     auth.user.role === Role.ADMIN || auth.user.role === Role.MANAGER;
   const isClosed =
     workOrder.status === "COMPLETED" || workOrder.status === "CANCELLED";
+
+  const technicians = isOffice
+    ? await listAssignableUsers(auth.company.id)
+    : [];
 
   const photos = workOrder.attachments.filter((item) => item.kind === "PHOTO");
   const hasClientSignature = workOrder.attachments.some(
@@ -146,6 +151,33 @@ export default async function WorkOrderPage({
           withLocation
         />
       )}
+
+      {isOffice && workOrder.status !== "COMPLETED" && workOrder.status !== "CANCELLED" ? (
+        <form action={assignWorkOrder} className="flex items-end gap-2">
+          <input type="hidden" name="workOrderId" value={workOrder.id} />
+          <label className="flex flex-1 flex-col gap-1 text-sm font-medium text-ink">
+            Técnico asignado
+            <select
+              name="userId"
+              defaultValue=""
+              className="tap w-full rounded-control border border-line bg-surface px-3 py-2 text-base text-ink"
+            >
+              <option value="">Sin asignar</option>
+              {technicians.map((technician) => (
+                <option key={technician.id} value={technician.id}>
+                  {technician.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            className="tap shrink-0 rounded-control border border-line px-3 py-2 text-sm font-medium text-ink"
+          >
+            Asignar
+          </button>
+        </form>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <SectionTitle>Campos del parte</SectionTitle>

@@ -52,6 +52,8 @@ model User {
   name         String
   role         Role     @default(TECHNICIAN)
   active       Boolean  @default(true)
+  // Especialidades para repartir trabajo: fontanería, electricidad…
+  skills       String[] @default([])
   // Hash en formato versionado (`scrypt$N$r$p$sal$hash`). Nunca la contraseña.
   passwordHash String
   createdAt    DateTime @default(now())
