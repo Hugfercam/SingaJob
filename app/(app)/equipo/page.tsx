@@ -56,12 +56,17 @@ export default async function TeamPage() {
     label: roleLabel(role),
   }));
 
+  // El enlace de invitación debe apuntar SIEMPRE al mismo sitio que el correo
+  // (`APP_URL`), no al host desde el que se esté navegando: si el jefe entra por
+  // una URL de previsualización, el invitado recibiría esa URL y no la buena.
+  const configuredOrigin = (process.env.APP_URL ?? "").replace(/\/+$/, "");
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
   const forwardedProto = requestHeaders.get("x-forwarded-proto");
   const protocol =
     forwardedProto ?? (process.env.NODE_ENV === "production" ? "https" : "http");
-  const origin = host ? `${protocol}://${host}` : "";
+  const requestOrigin = host ? `${protocol}://${host}` : "";
+  const origin = configuredOrigin || requestOrigin;
 
   return (
     <>
