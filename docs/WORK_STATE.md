@@ -15,6 +15,7 @@ Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicació
 ## Tarea activa
 - ID / enlace a `docs/tasks/`: [T-007 — Dashboard e identidad visual](tasks/T-007-dashboard-y-diseno.md)
 - Estado: **T-007 y T-010 a T-015 terminadas**, **T-008 en curso** (landing, faltan textos legales) y **T-009 en curso** (correo: envío real verificado, falta dominio propio).
+- Revisión de calidad previa a la beta (2026-11-22): lint, tipos, 175 pruebas y build en verde; sin `console.log`, `TODO` ni `any` en el código propio; `.env` fuera de Git; retirada la ruta de desarrollo usada para capturas.
 - Próximo paso concreto: desplegar en Vercel. La base de producción **ya existe**: Neon `eu-central-1`, base `neondb`, con las 15 migraciones aplicadas (2026-11-22). Falta importar el proyecto, variables y dominio. Ver [DESPLIEGUE.md](DESPLIEGUE.md)
 - Guía para probar a mano: [GUIA_PRUEBAS.md](GUIA_PRUEBAS.md)
 

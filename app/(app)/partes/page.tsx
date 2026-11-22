@@ -14,7 +14,7 @@ import {
   workOrderStatusLabel,
 } from "@/lib/domain/work-orders";
 import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
-import { listWorkOrders } from "@/lib/work-orders/queries";
+import { countWorkOrders, listWorkOrders } from "@/lib/work-orders/queries";
 
 export const metadata: Metadata = {
   title: "Partes",
@@ -41,7 +41,19 @@ export default async function WorkOrdersPage({
   const status = isWorkOrderStatus(rawStatus) ? rawStatus : undefined;
 
   const viewer = { role: auth.user.role, userId: auth.user.id };
-  const workOrders = await listWorkOrders(auth.company.id, viewer, status);
+  const [workOrders, counts] = await Promise.all([
+    listWorkOrders(auth.company.id, viewer, status),
+    countWorkOrders(auth.company.id, viewer),
+  ]);
+
+  const total =
+    counts.pending + counts.inProgress + counts.completed + counts.cancelled;
+  const countByStatus: Record<WorkOrderStatus, number> = {
+    PENDING: counts.pending,
+    IN_PROGRESS: counts.inProgress,
+    COMPLETED: counts.completed,
+    CANCELLED: counts.cancelled,
+  };
   const isOffice =
     auth.user.role === Role.ADMIN || auth.user.role === Role.MANAGER;
 
@@ -78,7 +90,7 @@ export default async function WorkOrdersPage({
           aria-current={status ? undefined : "page"}
           className={chipClass(!status)}
         >
-          Todos
+          Todos · {total}
         </Link>
         {WORK_ORDER_STATUSES.map((value) => (
           <Link
@@ -87,7 +99,7 @@ export default async function WorkOrdersPage({
             aria-current={status === value ? "page" : undefined}
             className={chipClass(status === value)}
           >
-            {workOrderStatusLabel(value)}
+            {workOrderStatusLabel(value)} · {countByStatus[value]}
           </Link>
         ))}
       </nav>

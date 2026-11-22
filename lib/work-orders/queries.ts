@@ -168,6 +168,7 @@ export type WorkOrderCounts = {
   pending: number;
   inProgress: number;
   completed: number;
+  cancelled: number;
 };
 
 export async function countWorkOrders(
@@ -181,13 +182,14 @@ export async function countWorkOrders(
 
   const prisma = getPrisma();
 
-  const [pending, inProgress, completed] = await Promise.all([
+  const [pending, inProgress, completed, cancelled] = await Promise.all([
     prisma.workOrder.count({ where: { ...base, status: "PENDING" } }),
     prisma.workOrder.count({ where: { ...base, status: "IN_PROGRESS" } }),
     prisma.workOrder.count({ where: { ...base, status: "COMPLETED" } }),
+    prisma.workOrder.count({ where: { ...base, status: "CANCELLED" } }),
   ]);
 
-  return { pending, inProgress, completed };
+  return { pending, inProgress, completed, cancelled };
 }
 
 /** Técnicos activos de la empresa, para asignar un parte. */

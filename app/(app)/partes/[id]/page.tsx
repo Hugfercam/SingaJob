@@ -283,12 +283,6 @@ export default async function WorkOrderPage({
               title={workOrder.title}
               clientEmail={workOrder.clientEmail}
             />
-            {workOrder.clientEmail ? null : (
-              <p className="text-sm text-ink-soft">
-                El cliente no tiene email en su ficha, así que solo se puede
-                descargar o compartir. Añádelo para enviárselo desde aquí.
-              </p>
-            )}
           </>
         ) : (
           <p className="text-sm text-ink-soft">
