@@ -1,137 +1,103 @@
-# Despliegue en Vercel — guía y coste
+# Despliegue en Vercel — guía rápida
 
-- **Estado:** Guía preparada; falta elegir dónde se guardan las fotos y firmas
-- **Fecha:** 2026-11-15
+- **Estado:** lista para desplegar; faltan dos cosas de configuración (base de datos y dominio de correo)
+- **Última actualización:** 2026-11-22
 
-## 1. Por qué Vercel y qué hay que cambiar
+## Lo que ya está resuelto y no hay que tocar
 
-El proyecto es Next.js 16 con Prisma y PostgreSQL: en Vercel funciona **casi tal
-cual**. Hay una excepción que no se puede ignorar:
-
-> **Los adjuntos están en disco (`data/attachments`) y en Vercel el disco es
-> efímero.** Cada despliegue o reinicio los borra. Las fotos y las firmas
-> desaparecerían.
-
-Hay que cambiar el adaptador de almacenamiento (para eso se aisló en
-`lib/attachments/storage.ts`). Tres opciones, con impacto distinto en coste:
-
-| Opción | Cómo | Coste para la beta | Cuándo tiene sentido |
-|---|---|---|---|
-| **Postgres (bytea)** | Las fotos van a la misma base de datos | 0 € extra | La beta: cero cuentas nuevas, privado por construcción, respaldo junto al resto |
-| **Vercel Blob** | Servicio de objetos de Vercel | ~0,02 $/GB/mes + transferencia | Si las fotos crecen y no se quiere tocar la base |
-| **Cloudflare R2** | Objetos en Cloudflare (ya tienes la cuenta) | **10 GB gratis**, luego 0,015 $/GB/mes, **sin coste de salida** | Cuando haya volumen: es la más barata a medio plazo |
-
-**Decidido (2026-11-15): Postgres para la beta.** Implementado y probado: los
-adjuntos se guardan en la tabla `attachment_files` (`bytea`) y se leen por la
-misma ruta con sesión. Verificado con una subida real: 831 bytes en la base y
-lectura 200 del mismo archivo.
-
-Cuando las fotos pasen de ~2 GB se cambia a R2 reimplementando tres funciones de
-`lib/attachments/storage.ts`, sin tocar la aplicación.
-
-## 2. Coste estimado
-
-> Precios de referencia a fecha de esta guía; conviene confirmarlos en las webs
-> oficiales antes de contratar.
-
-| Servicio | Plan | Coste |
-|---|---|---|
-| **Vercel** | Hobby | 0 € — **no permite uso comercial** |
-| | **Pro** | ~20 $/mes por *persona que despliega* (no por usuario de la app) |
-| **Postgres** | Neon gratuito (0,5 GB) | 0 € |
-| | Neon de pago / Supabase Pro | ~19-25 $/mes |
-| **Resend** | Gratis (3.000 correos/mes, 100/día) | 0 € |
-| **Dominio** | Ya registrado en Cloudflare | ya pagado |
-| **Adjuntos** | Postgres o R2 | 0 € al principio |
-
-**Escenarios:**
-
-| Momento | Mensual |
+| Pieza | Estado |
 |---|---|
-| Beta con 2-3 personas y un puñado de partes | **~20 $** (solo Vercel Pro) |
-| Primeros clientes: 5 empresas, 20 usuarios, 2 GB de fotos | **~25-40 $** (Pro + Postgres de pago o R2 + algún envío) |
-| Crecimiento: 50 empresas, 50 GB de fotos | **~60-90 $** (Pro + base mayor + R2) |
+| Adjuntos (fotos y firmas) | **En Postgres** (T-012). No hace falta R2 ni Blob: es la razón por la que el despliegue es tan simple |
+| Envío de correo | **Funcionando** con Resend (probado: invitación entregada) |
+| Migraciones | 15, versionadas en `prisma/migrations` |
+| Build | `next build` en verde; `postinstall` ya ejecuta `prisma generate` |
+| PWA | Manifest, iconos del logo y botón de instalar en **Más** |
+| Cron / avisos automáticos | **Pendientes**: no hay `vercel.json` todavía, y no hace falta para desplegar |
 
-**El aviso importante:** el plan Hobby de Vercel es **gratuito pero no admite uso
-comercial**. Para un producto que cobra o que usan clientes, hay que ir a Pro.
-Si se quiere evitar esa cuota, la alternativa es un VPS pequeño (~5-10 €/mes) con
-Docker, pero eso lo mantienes tú.
+## 1. Base de datos de producción (10 minutos)
 
-## 3. Pasos
-
-### 3.1. Antes de desplegar
-
-1. Elegir el almacenamiento de adjuntos (sección 1) e implementarlo.
-2. Cambiar `APP_URL` a `https://signajob.com`.
-3. Verificar `signajob.com` en Resend y poner `EMAIL_FROM` con ese dominio.
-4. Tener la base de datos de producción creada (Neon o Supabase) y su
-   `DATABASE_URL` con `?sslmode=require`.
-
-### 3.2. En Vercel
-
-1. Crear cuenta y conectar GitHub (el repositorio es privado: Vercel pide
-   permiso solo para ese repo).
-2. **Add New → Project → Import** `Hugfercam/SingaJob`.
-3. Framework: **Next.js** (se detecta solo). Build: `next build` (el
-   `postinstall` ya ejecuta `prisma generate`).
-4. **Environment Variables** (Production):
-   - `DATABASE_URL`
-   - `APP_URL=https://signajob.com`
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM=SignaJob <noreply@signajob.com>`
-   - `EMAIL_REPLY_TO=signajobapp@gmail.com`
-   - Las del almacenamiento que se elija
-5. **Deploy**. El primer despliegue fallará si faltan migraciones: hay que
-   aplicarlas (3.3).
-
-### 3.3. Migraciones
-
-Una sola vez, desde local apuntando a la base de producción:
+1. Crea un proyecto en **neon.tech** (gratis, 0,5 GB) o **supabase.com**.
+2. Copia la cadena de conexión y **añade `sslmode=require`** si no viene.
+   Ejemplo: `postgresql://usuario:clave@ep-xxx.neon.tech/neondb?sslmode=require`
+3. Aplícale las migraciones **desde tu equipo**, apuntando a esa base:
 
 ```powershell
-$env:DATABASE_URL="postgresql://...@...neon.tech/neondb?sslmode=require"
+$env:DATABASE_URL="postgresql://...neon.tech/neondb?sslmode=require"
 npx prisma migrate deploy
 ```
 
-No conviene meterlas en el build: si dos despliegues coinciden, se pisan.
+> No metas las migraciones en el build: si dos despliegues coinciden, se pisan.
 
-### 3.4. Dominio
+## 2. Proyecto en Vercel (10 minutos)
 
-1. Vercel → Project → **Settings → Domains** → añadir `signajob.com`.
-2. Vercel indica los registros; se copian en **Cloudflare → DNS**.
-3. En Cloudflare, el registro de Vercel debe quedar en **DNS only** (nube gris)
-   al principio, para que el certificado se emita sin interferencias.
-4. Añadir también `www` si se quiere, redirigiendo al dominio principal.
-5. **Redirección de `signajob.app`** (Cloudflare → Rules → Redirect Rules) a
-   `https://signajob.com`, 301.
+1. **vercel.com** → cuenta → *Add New → Project* → importar `Hugfercam/SingaJob`.
+2. Framework: **Next.js** (se detecta solo). Build: `next build`.
+3. Plan: **Hobby** vale para probar. **No permiten uso comercial**: en cuanto entre un cliente real o se cobre, hay que pasar a Pro (~20 $/mes). Ver coste abajo.
 
-### 3.5. Comprobaciones después del despliegue
+## 3. Variables de entorno (5 minutos)
+
+En Vercel → *Settings → Environment Variables*, para **Production** (y Preview si quieres):
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | La de Neon/Supabase, con `sslmode=require` |
+| `APP_URL` | `https://signajob.com` |
+| `RESEND_API_KEY` | La que ya tienes |
+| `EMAIL_FROM` | **`SignaJob <noreply@signajob.com>`** (ver paso 4) |
+| `EMAIL_REPLY_TO` | `signajobapp@gmail.com` |
+
+> **Ojo:** hoy en local `EMAIL_FROM` es `onboarding@resend.dev`, el remitente de
+> pruebas. En producción no puede quedarse así: el correo saldría como «onboarding»
+> y muchos clientes lo mandarían a spam.
+
+## 4. Dominio de correo en Resend (lo que falta)
+
+Hoy los correos salen con el remitente de pruebas porque `signajob.com` **no está
+verificado**. Son 3 registros DNS:
+
+1. **Resend → Domains → Add Domain** → `signajob.com`.
+2. Copia los 3 registros (1 MX + 2 TXT) en **Cloudflare → DNS → signajob.com**.
+3. Resend → **Verify** → espera a verde (minutos u horas).
+4. Cambia `EMAIL_FROM` a `SignaJob <noreply@signajob.com>` en Vercel y redespliega.
+
+## 5. Dominio web (5 minutos)
+
+1. Vercel → *Settings → Domains* → añadir `signajob.com`.
+2. Copia los registros que indique en **Cloudflare → DNS**.
+3. Deja el registro de Vercel en **DNS only** (nube gris) hasta que el certificado
+   esté emitido; después puedes activar el proxy naranja si quieres.
+4. **`signajob.app`** → Cloudflare → *Rules → Redirect Rules* → todo a
+   `https://signajob.com` con **301**.
+
+## 6. Comprobar después del despliegue
 
 - [ ] `https://signajob.com/api/health` responde.
-- [ ] La landing carga y el botón lleva a `/registro`.
-- [ ] Registro, login y logout.
-- [ ] Crear cliente, obra, plantilla y parte.
-- [ ] Subir una foto y firmar; comprobar que **sobreviven a un redeploy** (esto
-      valida el almacenamiento).
-- [ ] Descargar el albarán en PDF.
-- [ ] Invitar por email y que el enlace apunte a `signajob.com`.
-- [ ] Modo sin conexión: guardar un parte sin red y recuperarlo.
+- [ ] La landing carga y "Crear cuenta gratis" lleva a `/registro`.
+- [ ] Registro → entra al panel.
+- [ ] Crear cliente → presupuesto → convertirlo en parte.
+- [ ] Subir una foto, firmar y descargar el albarán **en el móvil**.
+- [ ] **La foto sigue ahí tras un redespliegue** (valida el almacenamiento en Postgres).
+- [ ] Invitar a alguien: el correo llega **desde tu dominio** y el enlace es `https://signajob.com/...`.
+- [ ] Modo obra y PWA: instalar desde **Más**.
 - [ ] Lighthouse sobre la URL real.
 
-## 4. Riesgos
+## 7. Coste estimado
 
-| Riesgo | Impacto | Mitigación |
-|---|---|---|
-| Adjuntos en disco efímero | **Pérdida de fotos y firmas** | Implementar el almacenamiento antes de abrir |
-| Migraciones olvidadas | La app arranca y falla | Aplicarlas antes del primer uso y documentarlo |
-| `cacheComponents` poco probado en Vercel | Errores raros de renderizado | Probar el recorrido completo; si falla, desactivar esa opción |
-| PDF con React PDF (memoria y CPU) | Timeout en partes con muchas fotos | Límite de fotos por albarán (ya se comprimen) |
-| Plan Hobby para uso comercial | Incumplimiento de licencia | Pasar a Pro antes de abrirlo a clientes |
-| Base gratuita que se queda pequeña | La app deja de escribir | Vigilar el uso; plan de pago o R2 para las fotos |
+| Escenario | Al mes |
+|---|---|
+| Beta (2-3 personas, una empresa) | **~20 $** (solo Vercel Pro; con Hobby, 0 $) |
+| Primeros clientes (5 empresas, 2 GB de fotos) | **~25-40 $** |
+| Crecimiento (50 empresas, 50 GB) | **~60-90 $** (base mayor; los adjuntos en Postgres piden más disco) |
 
-## 5. Lo que falta para poder desplegar
+Neon gratis (0,5 GB) da para bastantes meses de beta. Las fotos se comprimen en el
+móvil antes de subir (~200-400 KB cada una), así que 0,5 GB son unas 1.500 fotos.
 
-1. **Implementar el almacenamiento elegido** (bloqueante).
-2. **Textos legales** (aviso legal y privacidad) con razón social y NIF.
-3. Crear la base de datos de producción.
-4. Verificar el dominio en Resend.
+## 8. Riesgos conocidos
+
+| Riesgo | Mitigación |
+|---|---|
+| `EMAIL_FROM` de pruebas en producción | Verificar dominio antes de invitar a nadie |
+| Migraciones olvidadas | Aplicarlas antes del primer uso (paso 1) |
+| `cacheComponents` poco probado en Vercel | Probar el recorrido completo; si falla, desactivar esa opción |
+| PDF con muchas fotos (memoria y CPU) | Ya se comprimen; si molesta, límite de fotos por albarán |
+| Base gratuita que se llena de fotos | Vigilar uso; pasar a plan de pago o mover adjuntos a R2 |
