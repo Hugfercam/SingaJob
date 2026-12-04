@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { getPrisma, isUniqueViolation } from "@/lib/db";
 import { isValidEmail, normalizeEmail } from "@/lib/domain/email";
+import { isBetaGateEnabled } from "@/lib/beta/codes";
+import { checkBetaCode, redeemBetaCode } from "@/lib/beta/service";
 import { readField } from "@/lib/forms";
 import { Role } from "@/lib/generated/prisma/client";
 
@@ -39,6 +41,7 @@ export async function registerCompany(
   const name = readField(formData, "name");
   const email = normalizeEmail(readField(formData, "email"));
   const password = readField(formData, "password", false);
+  const betaCode = readField(formData, "betaCode");
 
   const values: AuthFormValues = { companyName, name, email };
 
@@ -66,6 +69,31 @@ export async function registerCompany(
       error: `La contraseña no puede pasar de ${MAX_PASSWORD_LENGTH} caracteres.`,
       values,
     };
+  }
+
+  // Puerta de la beta cerrada: sin código válido no se crea ninguna empresa.
+  // Se canjea aquí, así que el tope de usos limita cuántas empresas entran.
+  if (isBetaGateEnabled()) {
+    if (!betaCode) {
+      return { error: "Escribe el código de acceso.", values };
+    }
+
+    const codeLimit = checkRateLimit(`beta:${email}`);
+
+    if (!codeLimit.allowed) {
+      const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
+
+      return {
+        error: `Demasiados intentos con el código. Espera ${minutes} minuto(s).`,
+        values,
+      };
+    }
+
+    if (!(await redeemBetaCode(betaCode))) {
+      return { error: "El código de acceso no es válido.", values };
+    }
+
+    resetRateLimit(`beta:${email}`);
   }
 
   const prisma = getPrisma();
@@ -129,11 +157,37 @@ export async function login(
 ): Promise<AuthState> {
   const email = normalizeEmail(readField(formData, "email"));
   const password = readField(formData, "password", false);
+  const betaCode = readField(formData, "betaCode");
 
   const values: AuthFormValues = { email };
 
   if (!email || !password) {
     return { error: "Escribe tu email y tu contraseña.", values };
+  }
+
+  // Puerta de la beta cerrada: se comprueba el código antes que la contraseña
+  // para que nadie pueda probar contraseñas sin tener uno válido.
+  if (isBetaGateEnabled()) {
+    if (!betaCode) {
+      return { error: "Escribe el código de acceso.", values };
+    }
+
+    const codeLimit = checkRateLimit(`beta:${email}`);
+
+    if (!codeLimit.allowed) {
+      const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
+
+      return {
+        error: `Demasiados intentos con el código. Espera ${minutes} minuto(s).`,
+        values,
+      };
+    }
+
+    if (!(await checkBetaCode(betaCode))) {
+      return { error: "El código de acceso no es válido.", values };
+    }
+
+    resetRateLimit(`beta:${email}`);
   }
 
   const limitKey = `login:${email}`;

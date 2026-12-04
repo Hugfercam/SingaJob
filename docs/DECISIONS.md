@@ -222,3 +222,32 @@
   - Las tres reglas de Email Routing (`hugo@`, `noreply@`, `hola@` → Gmail) se replican en `.com` para que remitente y buzón estén en el mismo dominio.
   - Cloudflare tiene un servicio de envío de correo en beta, pero funciona desde Workers; con Next.js sobre Node no aplica, así que se usa Resend.
 - **Referencia:** `docs/ROADMAP.md`, `.env.example`.
+## D-016 — Beta cerrada con códigos de acceso por empresa
+
+**Fecha:** 2026-12-04 · **Estado:** aceptada
+
+**Contexto.** Abrir la beta significa que cualquiera con la URL puede crear una
+empresa. Se quieren cinco empresas invitadas y nadie más, pero sin montar un
+sistema de solicitudes ni un panel de administración.
+
+**Decisión.** Un código por empresa (`SIGNA-XXXX-XXXX`), guardado como SHA-256,
+que se exige en el alta y en el acceso. Se gestiona con un script de consola y se
+enciende con `BETA_CODES=on`.
+
+**Motivos.**
+- Es una llave de oficina: cinco códigos, cinco empresas, y el equipo entra con
+  el código de su empresa. No hace falta una lista de personas.
+- Sin panel: para cinco códigos, un script es menos superficie de ataque que una
+  pantalla nueva con permisos propios.
+- Guardar solo el hash evita que una filtración de la base abra la beta.
+- El interruptor permite abrir la beta el día del lanzamiento sin tocar código.
+
+**Consecuencias.**
+- Al desactivar la puerta, la aplicación queda abierta: hay que hacerlo a
+  propósito y avisando.
+- Si un código se filtra, se revoca y se reparte otro; la empresa ya registrada
+  sigue dentro.
+- Añadir códigos por persona, o caducidad automática por fecha, sería una
+  ampliación pequeña sobre la misma tabla.
+- La comprobación en base no tiene prueba automática; la lógica de validez
+  (activo, caducado, agotado) sí.

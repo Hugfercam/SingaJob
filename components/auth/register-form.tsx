@@ -9,7 +9,7 @@ const initialState: AuthState = null;
 
 const fieldClass = controlClass;
 
-export function RegisterForm() {
+export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean }) {
   const [state, formAction, pending] = useActionState(
     registerCompany,
     initialState,
@@ -77,6 +77,26 @@ export function RegisterForm() {
           Al menos 10 caracteres.
         </span>
       </label>
+
+      {betaRequired ? (
+        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+          Código de acceso
+          <input
+            id="betaCode"
+            name="betaCode"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+            placeholder="SIGNA-XXXX-XXXX"
+            className={`${controlClass} font-mono tracking-wider uppercase`}
+          />
+          <span className="text-xs font-normal text-ink-soft">
+            Beta cerrada: hace falta un código para crear la empresa.
+          </span>
+        </label>
+      ) : null}
 
       <button
         type="submit"

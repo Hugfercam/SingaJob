@@ -486,3 +486,19 @@ model QuoteLine {
 }
 
 // Fin del esquema.
+
+/// Código de acceso de la beta cerrada: abre la puerta a una empresa.
+model BetaAccessCode {
+  id        String    @id @default(cuid())
+  /// SHA-256 de la forma canónica (mayúsculas y sin separadores).
+  codeHash  String    @unique
+  /// Para saber a quién se le dio.
+  label     String
+  maxUses   Int?      @default(1)
+  uses      Int       @default(0)
+  active    Boolean   @default(true)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("beta_access_codes")
+}

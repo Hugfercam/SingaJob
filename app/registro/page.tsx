@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/register-form";
+import { isBetaGateEnabled } from "@/lib/beta/codes";
 
 export const metadata: Metadata = {
   title: "Crear cuenta",
@@ -28,7 +29,7 @@ export default function RegisterPage() {
         </p>
       </header>
 
-      <RegisterForm />
+      <RegisterForm betaRequired={isBetaGateEnabled()} />
 
       <p className="text-sm text-ink-soft">
         ¿Ya tienes cuenta?{" "}

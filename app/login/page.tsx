@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/login-form";
+import { isBetaGateEnabled } from "@/lib/beta/codes";
 
 export const metadata: Metadata = {
   title: "Entrar",
@@ -49,7 +50,7 @@ export default async function LoginPage({
         </p>
       ) : null}
 
-      <LoginForm />
+      <LoginForm betaRequired={isBetaGateEnabled()} />
 
       <p className="text-sm text-ink-soft">
         ¿Todavía no tienes cuenta?{" "}

@@ -9,7 +9,7 @@ const initialState: AuthState = null;
 
 const fieldClass = controlClass;
 
-export function LoginForm() {
+export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) {
   const [state, formAction, pending] = useActionState(login, initialState);
 
   return (
@@ -46,6 +46,27 @@ export function LoginForm() {
           className={fieldClass}
         />
       </label>
+
+      {betaRequired ? (
+        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+          Código de acceso
+          <input
+            id="betaCode"
+            name="betaCode"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+            placeholder="SIGNA-XXXX-XXXX"
+            className={`${controlClass} font-mono tracking-wider uppercase`}
+          />
+          <span className="text-xs font-normal text-ink-soft">
+            Beta cerrada: te lo damos al darte de alta.
+          </span>
+        </label>
+      ) : null}
 
       <button
         type="submit"
