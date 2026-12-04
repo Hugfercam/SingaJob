@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,7 +10,15 @@ export const metadata: Metadata = {
   title: "Crear cuenta",
 };
 
-export default function RegisterPage() {
+// Igual que las páginas protegidas: se renderiza en cada petición para leer la
+// variable de la beta al momento.
+export const instant = false;
+
+export default async function RegisterPage() {
+  // La puerta de la beta se lee en cada petición: si se activa o desactiva la
+  // variable, no hace falta volver a desplegar.
+  await connection();
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-12">
       <header className="flex flex-col gap-2">
