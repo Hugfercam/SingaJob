@@ -251,3 +251,17 @@ enciende con `BETA_CODES=on`.
   ampliación pequeña sobre la misma tabla.
 - La comprobación en base no tiene prueba automática; la lógica de validez
   (activo, caducado, agotado) sí.
+
+### Ampliación de D-016 (2026-12-04): la empresa queda admitida al canjear el código
+
+Al principio el código se pedía en cada acceso, también al equipo de una empresa
+que ya había entrado. Era fricción sin seguridad: el código se comparte con el
+equipo, así que no protegía nada nuevo.
+
+Ahora la empresa guarda `betaAdmittedAt` al registrarse con un código, y sus
+usuarios entran con email y contraseña. El campo del código **solo aparece** en
+el acceso cuando el servidor detecta que la empresa no está admitida, y en el
+alta siempre hace falta.
+
+Las empresas que ya existían se marcan como admitidas en la migración: se
+crearon antes de que hubiera puerta.

@@ -21,6 +21,9 @@ enum Role {
 model Company {
   id        String   @id @default(cuid())
   name      String
+  /// Cuándo entró en la beta cerrada. Si está puesto, su equipo no necesita
+  /// código de acceso para entrar.
+  betaAdmittedAt DateTime?
   cif       String?
   // Datos del emisor que aparecen en el albarán.
   address   String?

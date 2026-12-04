@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getPrisma, isUniqueViolation } from "@/lib/db";
 import { isValidEmail, normalizeEmail } from "@/lib/domain/email";
-import { isBetaGateEnabled } from "@/lib/beta/codes";
+import { isBetaGateEnabled, needsBetaCodeOnLogin } from "@/lib/beta/codes";
 import { checkBetaCode, redeemBetaCode } from "@/lib/beta/service";
 import { readField } from "@/lib/forms";
 import { Role } from "@/lib/generated/prisma/client";
@@ -30,7 +30,9 @@ export type AuthFormValues = {
   email?: string;
 };
 
-export type AuthState = { error: string; values?: AuthFormValues } | null;
+export type AuthState =
+  | { error: string; values?: AuthFormValues; codeRequired?: boolean }
+  | null;
 
 /** Alta de empresa y de su primer usuario administrador, en una transacción. */
 export async function registerCompany(
@@ -165,31 +167,6 @@ export async function login(
     return { error: "Escribe tu email y tu contraseña.", values };
   }
 
-  // Puerta de la beta cerrada: se comprueba el código antes que la contraseña
-  // para que nadie pueda probar contraseñas sin tener uno válido.
-  if (isBetaGateEnabled()) {
-    if (!betaCode) {
-      return { error: "Escribe el código de acceso.", values };
-    }
-
-    const codeLimit = checkRateLimit(`beta:${email}`);
-
-    if (!codeLimit.allowed) {
-      const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
-
-      return {
-        error: `Demasiados intentos con el código. Espera ${minutes} minuto(s).`,
-        values,
-      };
-    }
-
-    if (!(await checkBetaCode(betaCode))) {
-      return { error: "El código de acceso no es válido.", values };
-    }
-
-    resetRateLimit(`beta:${email}`);
-  }
-
   const limitKey = `login:${email}`;
   const limit = checkRateLimit(limitKey);
 
@@ -206,8 +183,53 @@ export async function login(
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, active: true, passwordHash: true },
+    select: {
+      id: true,
+      active: true,
+      passwordHash: true,
+      company: { select: { betaAdmittedAt: true } },
+    },
   });
+
+  // Puerta de la beta cerrada: solo se pide código a quien pertenece a una
+  // empresa que todavía no ha entrado con uno. Los equipos ya admitidos entran
+  // con email y contraseña, como en cualquier aplicación.
+  const codeNeeded = needsBetaCodeOnLogin({
+    gateEnabled: isBetaGateEnabled(),
+    companyAdmitted: Boolean(user?.company.betaAdmittedAt),
+  });
+
+  if (codeNeeded) {
+    if (!betaCode) {
+      return {
+        error: "Escribe el código de acceso para entrar en la beta.",
+        values,
+        codeRequired: true,
+      };
+    }
+
+    const codeLimit = checkRateLimit(`beta:${email}`);
+
+    if (!codeLimit.allowed) {
+      const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
+
+      return {
+        error: `Demasiados intentos con el código. Espera ${minutes} minuto(s).`,
+        values,
+        codeRequired: true,
+      };
+    }
+
+    if (!(await checkBetaCode(betaCode))) {
+      return {
+        error: "El código de acceso no es válido.",
+        values,
+        codeRequired: true,
+      };
+    }
+
+    resetRateLimit(`beta:${email}`);
+  }
 
   // Se verifica siempre, exista o no el usuario, para no filtrar qué emails
   // están registrados ni por tiempo de respuesta ni por mensaje distinto.
@@ -217,7 +239,7 @@ export async function login(
   );
 
   if (!user || !passwordMatches || !user.active) {
-    return { error: "Email o contraseña incorrectos.", values };
+    return { error: "Email o contraseña incorrectos.", values, codeRequired: codeNeeded };
   }
 
   resetRateLimit(limitKey);

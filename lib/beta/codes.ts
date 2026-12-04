@@ -84,3 +84,22 @@ export function evaluateBetaCode(
 
   return "ok";
 }
+
+export type LoginBetaContext = {
+  gateEnabled: boolean;
+  /** La empresa entró con un código: su equipo ya está dentro. */
+  companyAdmitted: boolean;
+};
+
+/**
+ * ¿Hay que pedir código al entrar?
+ *
+ * Solo a quien pertenece a una empresa que todavía no ha entrado con código. Los
+ * equipos ya admitidos entran con email y contraseña, como en cualquier app.
+ */
+export function needsBetaCodeOnLogin({
+  gateEnabled,
+  companyAdmitted,
+}: LoginBetaContext): boolean {
+  return gateEnabled && !companyAdmitted;
+}

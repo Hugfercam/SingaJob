@@ -77,3 +77,19 @@ lógica pura, que sí está probada.
 4. Comprobar que `/registro` pide el código y que sin él no deja crear empresa.
 
 Para revocar: `npm run beta:codes -- --revoke <id>`.
+
+## 6. Ampliación: empresa admitida, equipo sin código
+
+**Pedido:** que el equipo no tenga que escribir el código en cada acceso.
+
+**Cambio:** `companies.betaAdmittedAt` se rellena al crear la empresa con un
+código. En el acceso, `needsBetaCodeOnLogin` decide: se pide código solo si la
+puerta está activa y la empresa no está admitida. El campo aparece en el
+formulario **después** de que el servidor lo indique, así que quien ya está
+dentro no lo ve nunca.
+
+**Migración:** `20261204094500_company_beta_admitted`, que además marca como
+admitidas las empresas existentes.
+
+**Validado:** `typecheck`, `lint`, **190 pruebas** (3 nuevas de
+`needsBetaCodeOnLogin`) y `build`. `/login` y `/registro` siguen dinámicas.

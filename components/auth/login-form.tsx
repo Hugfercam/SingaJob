@@ -12,6 +12,10 @@ const fieldClass = controlClass;
 export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) {
   const [state, formAction, pending] = useActionState(login, initialState);
 
+  // El código solo aparece cuando el servidor dice que hace falta: las empresas
+  // que ya están dentro entran con email y contraseña, sin ver este campo.
+  const showCode = betaRequired && state?.codeRequired === true;
+
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error ? (
@@ -47,7 +51,7 @@ export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) 
         />
       </label>
 
-      {betaRequired ? (
+      {showCode ? (
         <label className="flex flex-col gap-1 text-sm font-medium text-ink">
           Código de acceso
           <input
@@ -58,12 +62,11 @@ export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) 
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            required
             placeholder="SIGNA-XXXX-XXXX"
             className={`${controlClass} font-mono tracking-wider uppercase`}
           />
           <span className="text-xs font-normal text-ink-soft">
-            Beta cerrada: te lo damos al darte de alta.
+            Beta cerrada: es el código que te dimos al darte de alta.
           </span>
         </label>
       ) : null}
