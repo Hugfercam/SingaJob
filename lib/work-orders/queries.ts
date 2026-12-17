@@ -33,6 +33,7 @@ export async function listWorkOrders(
   companyId: string,
   viewer: WorkOrderViewer,
   status?: WorkOrderStatus,
+  view: "list" | "recent" = "list",
 ): Promise<WorkOrderListItem[]> {
   const rows = await getPrisma().workOrder.findMany({
     where: {
@@ -40,8 +41,10 @@ export async function listWorkOrders(
       ...viewerFilter(viewer),
       ...(status ? { status } : {}),
     },
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    take: 100,
+    orderBy: view === "recent"
+      ? [{ createdAt: "desc" }, { id: "desc" }]
+      : [{ status: "asc" }, { createdAt: "desc" }],
+    take: view === "recent" ? 3 : 100,
     select: {
       id: true,
       title: true,
@@ -80,6 +83,7 @@ export type WorkOrderDetail = {
   clientName: string;
   clientAddress: string | null;
   clientEmail: string | null;
+  projectId: string | null;
   projectName: string | null;
   templateName: string | null;
   assigneeName: string | null;
@@ -115,6 +119,7 @@ export async function getWorkOrder(
       startLongitude: true,
       endLatitude: true,
       endLongitude: true,
+      projectId: true,
       client: { select: { id: true, name: true, address: true, email: true } },
       project: { select: { name: true } },
       template: { select: { name: true } },
@@ -143,6 +148,7 @@ export async function getWorkOrder(
     clientName: workOrder.client.name,
     clientAddress: workOrder.client.address,
     clientEmail: workOrder.client.email,
+    projectId: workOrder.projectId,
     projectName: workOrder.project?.name ?? null,
     templateName: workOrder.template?.name ?? null,
     assigneeName: workOrder.assignedTo?.name ?? null,

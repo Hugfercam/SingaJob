@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { submit } from "@/lib/offline/submit";
 import type { WorkOrderAttachment } from "@/lib/work-orders/queries";
@@ -14,10 +14,14 @@ import type { WorkOrderAttachment } from "@/lib/work-orders/queries";
 export function AttachmentGallery({
   workOrderId,
   attachments,
+  readOnly = false,
 }: {
   workOrderId: string;
+  readOnly?: boolean;
   attachments: WorkOrderAttachment[];
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<WorkOrderAttachment | null>(null);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -55,7 +59,17 @@ export function AttachmentGallery({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-part-pending={!!removing} className="flex flex-col gap-4">
+      <dialog ref={dialog} aria-label="Vista de la foto"
+        className="m-auto rounded-card bg-surface p-3 backdrop:bg-brand/80">
+        <button type="button" className="tap w-full font-semibold text-brand" onClick={() => dialog.current?.close()}>
+          Cerrar foto
+        </button>
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/adjuntos/${preview.id}`} alt={preview.fileName} className="max-h-[75dvh] object-contain" />
+        )}
+      </dialog>
       {error ? (
         <p
           role="alert"
@@ -66,23 +80,30 @@ export function AttachmentGallery({
       ) : null}
 
       {photos.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {photos.map((photo) => (
             <li key={photo.id} className="flex flex-col gap-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/adjuntos/${photo.id}`}
-                alt={photo.fileName}
-                className="h-32 w-full rounded-lg border border-line object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => void remove(photo.id)}
-                disabled={removing === photo.id}
-                className="text-xs font-medium text-danger underline underline-offset-2 disabled:opacity-50"
-              >
-                {removing === photo.id ? "Borrando…" : "Borrar foto"}
+              <button type="button" aria-label={`Ampliar ${photo.fileName}`} onClick={() => {
+                setPreview(photo);
+                dialog.current?.showModal();
+              }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/adjuntos/${photo.id}`}
+                  alt={photo.fileName}
+                  className="h-32 w-full rounded-lg border border-line object-cover"
+                />
               </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => void remove(photo.id)}
+                  disabled={removing === photo.id}
+                  className="tap text-xs font-medium text-danger underline underline-offset-2 disabled:opacity-50"
+                >
+                  {removing === photo.id ? "Borrando…" : "Borrar foto"}
+                </button>
+              )}
             </li>
           ))}
         </ul>

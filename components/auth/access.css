@@ -1,0 +1,40 @@
+@media (min-width: 64rem) {
+  .sj-access-photo {
+    background-image: linear-gradient(transparent 35%, var(--color-brand) 110%),
+      url("/acceso-obra.webp");
+    background-position: center top;
+    background-size: cover;
+  }
+}
+
+.sj-access input:focus {
+  border-color: var(--color-accent-ink);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+
+.sj-access button:enabled {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sj-access-photo svg {
+    animation: sj-access-stroke 650ms 120ms ease-out backwards;
+  }
+
+  .sj-access :is([role="alert"], [role="status"]) {
+    animation: sj-notice 180ms ease-out;
+  }
+
+  .sj-access button:enabled:active {
+    scale: .99;
+  }
+}
+
+@keyframes sj-access-stroke {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes sj-notice {
+  from { opacity: .5; translate: 0 4px; }
+}

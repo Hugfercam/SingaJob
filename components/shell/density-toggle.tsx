@@ -43,12 +43,13 @@ export function DensityToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={field}
-      className="tap inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-brand-soft/50"
+      title={field ? "Volver al modo oficina" : "Ampliar texto y controles"}
+      className="tap inline-flex shrink-0 items-center gap-2 rounded-control border border-brand px-3 py-2 text-sm font-semibold text-brand transition-colors aria-[pressed=false]:hover:bg-brand-soft aria-pressed:bg-brand aria-pressed:text-paper"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
         {field ? (
           <path
-            d="M4 7h16M4 12h10M4 17h7"
+            d="M4 12l5 5L20 6"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -56,7 +57,7 @@ export function DensityToggle() {
           />
         ) : (
           <path
-            d="M4 12c3-4 6 4 9 0s5 3 7-1"
+            d="M4 16v-2a8 8 0 0 1 6-8M14 6a8 8 0 0 1 6 8v2M10 11V4h4v7M2 16h20v3H2z"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -64,7 +65,7 @@ export function DensityToggle() {
           />
         )}
       </svg>
-      {field ? "Modo oficina" : "Modo obra"}
+      Modo obra
     </button>
   );
 }

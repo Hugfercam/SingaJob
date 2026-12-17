@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { AccessNotice, BetaField } from "@/components/auth/access-feedback";
 
 import { registerCompany, type AuthState } from "@/lib/auth/actions";
 import { buttonClass, controlClass } from "@/components/ui/primitives";
 
 const initialState: AuthState = null;
-
-const fieldClass = controlClass;
 
 export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean }) {
   const [state, formAction, pending] = useActionState(
@@ -18,12 +17,7 @@ export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
+        <AccessNotice>{state.error}</AccessNotice>
       ) : null}
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
@@ -34,7 +28,7 @@ export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean 
           autoComplete="organization"
           required
           defaultValue={state?.values?.companyName ?? ""}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
 
@@ -46,12 +40,12 @@ export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean 
           autoComplete="name"
           required
           defaultValue={state?.values?.name ?? ""}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Email
+        Correo electrónico
         <input
           name="email"
           type="email"
@@ -59,7 +53,7 @@ export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean 
           inputMode="email"
           required
           defaultValue={state?.values?.email ?? ""}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
 
@@ -71,32 +65,14 @@ export function RegisterForm({ betaRequired = false }: { betaRequired?: boolean 
           autoComplete="new-password"
           minLength={10}
           required
-          className={fieldClass}
+          className={controlClass}
         />
         <span className="text-xs font-normal text-ink-soft">
           Al menos 10 caracteres.
         </span>
       </label>
 
-      {betaRequired ? (
-        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-          Código de acceso
-          <input
-            id="betaCode"
-            name="betaCode"
-            type="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            required
-            placeholder="SIGNA-XXXX-XXXX"
-            className={`${controlClass} font-mono tracking-wider uppercase`}
-          />
-          <span className="text-xs font-normal text-ink-soft">
-            Beta cerrada: hace falta un código para crear la empresa.
-          </span>
-        </label>
-      ) : null}
+      {betaRequired ? <BetaField required /> : null}
 
       <button
         type="submit"

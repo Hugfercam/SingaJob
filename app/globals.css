@@ -16,6 +16,7 @@
    * como acento de datos. El turquesa no vale para texto pequeño (3:1). */
   --color-brand: #002c69;
   --color-brand-soft: #e4edf7;
+  --color-albaran: #14532d; /* Cabecera del PDF de albarán */
   --color-accent: #029f91;
   --color-accent-soft: #d8efeb;
   --color-accent-ink: #00685f;

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { QuoteForm } from "@/components/quotes/quote-form";
 import { requireRole } from "@/lib/auth/guards";
-import { listClients, listProjectOptions } from "@/lib/clients/queries";
+import { listClientOptions, listProjectOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
 
 export const metadata: Metadata = {
@@ -13,22 +13,25 @@ export const metadata: Metadata = {
 // Depende de la sesión: nunca se prerenderiza.
 export const instant = false;
 
-export default async function NewQuotePage() {
+export default async function NewQuotePage({ searchParams }: {
+  searchParams: Promise<{ cliente?: string; obra?: string }>;
+}) {
+  const { cliente, obra } = await searchParams;
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
 
   const [clients, projects] = await Promise.all([
-    listClients(company.id),
+    listClientOptions(company.id),
     listProjectOptions(company.id),
   ]);
 
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
+        <h1 className="font-display text-3xl leading-tight font-bold text-brand">
           Nuevo presupuesto
         </h1>
         <p className="text-sm text-ink-soft">
-          Se crea en borrador. Después le añades las líneas.
+          Guarda el borrador y después añade los materiales y la mano de obra.
         </p>
       </header>
 
@@ -42,7 +45,9 @@ export default async function NewQuotePage() {
         </p>
       ) : (
         <QuoteForm
-          clients={clients.map((client) => ({ id: client.id, name: client.name }))}
+          clients={clients}
+          initialClientId={cliente}
+          initialProjectId={obra}
           projects={projects}
         />
       )}
@@ -53,6 +58,6 @@ export default async function NewQuotePage() {
       >
         Volver a presupuestos
       </Link>
-    </>
+    </div>
   );
 }

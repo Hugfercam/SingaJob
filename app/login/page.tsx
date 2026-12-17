@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+
+import { AccessPage, accessLink } from "@/components/auth/access-page";
+import { AccessNotice } from "@/components/auth/access-feedback";
 
 import { LoginForm } from "@/components/auth/login-form";
 import { isBetaGateEnabled } from "@/lib/beta/codes";
@@ -22,54 +24,18 @@ export default async function LoginPage({
   const recuperada = params.recuperada === "1";
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <Image
-          src="/brand/mark.png"
-          alt="SignaJob"
-          width={56}
-          height={56}
-          priority
-          className="size-14"
-        />
-        <h1 className="font-display text-3xl leading-tight font-semibold text-ink">
-          Entrar
-        </h1>
-
-        <p className="text-sm text-ink-soft">
-          Accede con tu email y tu contraseña.
-        </p>
-      </header>
-
-      {recuperada ? (
-        <p
-          role="status"
-          className="rounded-control bg-brand-soft px-3 py-2 text-sm text-brand"
-        >
-          Contraseña cambiada. Entra con la nueva.
-        </p>
-      ) : null}
-
+    <AccessPage
+      label="Acceso al panel"
+      title="Hola de nuevo"
+      description="Entra para consultar tus partes de trabajo."
+      footer={
+        <>¿Todavía no tienes cuenta? <Link href="/registro" className={accessLink}>Crear una empresa</Link></>
+      }
+    >
+      {recuperada && (
+        <AccessNotice success>Contraseña actualizada. Ya puedes entrar con la nueva.</AccessNotice>
+      )}
       <LoginForm betaRequired={isBetaGateEnabled()} />
-
-      <p className="text-sm text-ink-soft">
-        ¿Todavía no tienes cuenta?{" "}
-        <Link
-          className="font-medium text-brand underline underline-offset-4"
-          href="/registro"
-        >
-          Crear una empresa
-        </Link>
-      </p>
-
-      <p className="text-sm text-ink-soft">
-        <Link
-          className="font-medium text-brand underline underline-offset-4"
-          href="/recuperar"
-        >
-          He olvidado la contraseña
-        </Link>
-      </p>
-    </main>
+    </AccessPage>
   );
 }

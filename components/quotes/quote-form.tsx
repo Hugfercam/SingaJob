@@ -13,23 +13,31 @@ type ProjectOption = { id: string; name: string; clientId: string };
 /** Alta de presupuesto: cliente, obra opcional, título, validez e IVA. */
 export function QuoteForm({
   clients,
+  initialClientId,
+  initialProjectId,
   projects,
 }: {
   clients: ClientOption[];
+  initialClientId?: string;
+  initialProjectId?: string;
   projects: ProjectOption[];
 }) {
   const [state, formAction, pending] = useActionState(
     createQuote,
     initialState,
   );
-  const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+  const [clientId, setClientId] = useState(
+    initialClientId === undefined
+      ? clients[0]?.id ?? ""
+      : clients.find((c) => c.id === initialClientId)?.id ?? "",
+  );
 
   const clientProjects = projects.filter(
     (project) => project.clientId === clientId,
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="@container flex min-w-0 flex-col gap-4 rounded-card border border-line bg-surface p-panel shadow-card">
       <Field label="Cliente" htmlFor="clientId" required>
         <select
           id="clientId"
@@ -37,8 +45,9 @@ export function QuoteForm({
           value={clientId}
           onChange={(event) => setClientId(event.target.value)}
           required
-          className={controlClass}
+          className={controlClass + " min-w-0"}
         >
+          {!clientId && <option value="">Selecciona un cliente</option>}
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
               {client.name}
@@ -52,15 +61,20 @@ export function QuoteForm({
         htmlFor="projectId"
         hint={
           clientProjects.length === 0
-            ? "Ese cliente no tiene obras: se puede crear igualmente."
+            ? "Puedes continuar sin asociar una obra."
             : "Opcional."
         }
       >
         <select
           id="projectId"
+          key={clientId}
           name="projectId"
-          defaultValue=""
-          className={controlClass}
+          defaultValue={
+            clientId === initialClientId
+              ? clientProjects.find((project) => project.id === initialProjectId)?.id ?? ""
+              : ""
+          }
+          className={controlClass + " min-w-0"}
           disabled={clientProjects.length === 0}
         >
           <option value="">Sin obra concreta</option>
@@ -79,17 +93,17 @@ export function QuoteForm({
           required
           maxLength={140}
           placeholder="Reforma de baño completo"
-          className={controlClass}
+          className={controlClass + " min-w-0"}
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 @xs:grid-cols-2">
         <Field label="Válido hasta" htmlFor="validUntil">
           <input
             id="validUntil"
             name="validUntil"
             type="date"
-            className={controlClass}
+            className={controlClass + " min-w-0"}
           />
         </Field>
 
@@ -101,7 +115,7 @@ export function QuoteForm({
             min={0}
             max={100}
             defaultValue={21}
-            className={controlClass}
+            className={controlClass + " min-w-0"}
           />
         </Field>
       </div>

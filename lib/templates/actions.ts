@@ -59,6 +59,18 @@ export async function saveTemplate(
     return { error: "Añade al menos un campo con su etiqueta." };
   }
 
+  if (!Array.isArray(parsedJson) || fields.length !== parsedJson.length) {
+    return { error: "Revisa las etiquetas y opciones de los campos antes de guardar." };
+  }
+
+  for (const [index, field] of fields.entries()) {
+    if (field.type !== "SELECT" && field.type !== "CHECKLIST") continue;
+    const options = field.options ?? [];
+    if (options.length !== parsedJson[index].options.length || new Set(options).size !== options.length) {
+      return { error: "Revisa las opciones de «" + field.label + "». Deben ser válidas y distintas." };
+    }
+  }
+
   const prisma = getPrisma();
 
   if (templateId) {

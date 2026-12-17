@@ -77,6 +77,18 @@ export async function listClients(
   }));
 }
 
+export function getClientForEdit(companyId: string, id: string) {
+  return getPrisma().client.findFirst({ where: { ...tenantScope(companyId), id } });
+}
+
+export function listClientOptions(companyId: string) {
+  return getPrisma().client.findMany({
+    where: tenantScope(companyId),
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}
+
 export type ClientProject = {
   id: string;
   name: string;
@@ -165,6 +177,7 @@ export async function getClientDetail(
       nextFollowUpAt: true,
       createdAt: true,
       projects: {
+        where: tenantScope(companyId),
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
@@ -176,18 +189,18 @@ export async function getClientDetail(
       },
       workOrders: {
         orderBy: { createdAt: "desc" },
-        take: 15,
+        where: tenantScope(companyId),
         select: {
           id: true,
           title: true,
           status: true,
           completedAt: true,
-          lines: { select: { quantity: true, unitPriceCents: true } },
+          lines: { where: tenantScope(companyId), select: { quantity: true, unitPriceCents: true } },
         },
       },
       notesLog: {
         orderBy: { occurredAt: "desc" },
-        take: 30,
+        where: tenantScope(companyId),
         select: {
           id: true,
           kind: true,

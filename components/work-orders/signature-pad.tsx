@@ -26,6 +26,7 @@ export function SignaturePad({
   title: string;
 }) {
   const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [hasInk, setHasInk] = useState(false);
@@ -76,6 +77,7 @@ export function SignaturePad({
   }, []);
 
   function start(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!event.isPrimary || state.status === "saving") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drawing.current = true;
 
@@ -87,7 +89,7 @@ export function SignaturePad({
   }
 
   function move(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current) {
+    if (!drawing.current || !event.isPrimary) {
       return;
     }
 
@@ -156,62 +158,78 @@ export function SignaturePad({
       return;
     }
 
+    dialog.current?.close();
+    clear();
     if (result.status === "queued") {
       setState({ status: "queued" });
       return;
     }
 
     setState({ status: "idle" });
-    clear();
     router.refresh();
   }
 
+  const busy = state.status === "saving";
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium text-ink">{title}</p>
-
-      <canvas
-        ref={canvasRef}
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerLeave={end}
-        aria-label={title}
-        className="h-[200px] w-full touch-none rounded-lg border border-line bg-surface"
-      />
-
-      {state.status === "error" ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
-      ) : null}
-
-      {state.status === "queued" ? (
-        <p className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
-          Firma guardada en el dispositivo. Se enviará al recuperar la conexión.
-        </p>
-      ) : null}
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={state.status === "saving" || !hasInk}
-          className="tap inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-paper transition-colors hover:bg-brand/90 disabled:opacity-50"
-        >
-          {state.status === "saving" ? "Guardando…" : "Guardar firma"}
-        </button>
-        <button
-          type="button"
-          onClick={clear}
-          className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink transition hover:bg-line/50"
-        >
-          Limpiar
-        </button>
+    <div data-part-pending={busy || hasInk}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold text-ink">{title}</p>
+        {state.status === "queued" ? (
+          <p role="status" className="rounded-control bg-warn/10 p-2 text-sm text-warn">
+            Firma en el dispositivo. Pendiente de envío.
+          </p>
+        ) : (
+          <button type="button" aria-haspopup="dialog" aria-label={title}
+            onClick={() => dialog.current?.showModal()}
+            className="tap rounded-control bg-brand px-4 font-semibold text-paper">
+            Firmar
+          </button>
+        )}
       </div>
+      <dialog ref={dialog} aria-label={title}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+          else clear();
+        }}
+        onClose={() => {
+          if (state.status === "error") setState({ status: "idle" });
+        }}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col gap-3 overscroll-contain bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink open:flex">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold">{title}</h2>
+          <button type="button" disabled={busy} className="tap px-2 font-semibold text-brand"
+            onClick={() => {
+              clear();
+              dialog.current?.close();
+            }}>Cancelar</button>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2">
+          <p className="text-sm text-ink-soft portrait:block landscape:hidden">Gira el móvil para firmar con más espacio.</p>
+          <canvas
+            ref={canvasRef}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onLostPointerCapture={end}
+            aria-label={title}
+            className="aspect-[3/1] w-full max-w-[clamp(15rem,calc(300dvh-33rem),64rem)] touch-none rounded-card bg-white shadow-card outline outline-line"
+          />
+        </div>
+        {state.status === "error" && (
+          <p role="alert" className="text-sm text-danger">{state.error}</p>
+        )}
+        <div className="mx-auto flex w-full max-w-xl gap-2">
+          <button type="button" onClick={clear} disabled={busy || !hasInk}
+            className="tap rounded-control border border-control px-3 text-brand disabled:opacity-50">
+            Limpiar
+          </button>
+          <button type="button" onClick={save} disabled={busy || !hasInk}
+            className="tap flex-1 rounded-control bg-brand px-3 py-2 font-semibold text-paper disabled:opacity-50">
+            {busy ? "Guardando…" : "Guardar firma"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

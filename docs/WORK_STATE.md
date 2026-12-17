@@ -6,13 +6,18 @@
 ## Última actualización
 - Fecha: 2026-12-17
 - Rama actual: `main`
-- Fase: rediseño visual — [T-020, animaciones](tasks/T-020-animaciones.md) implementada. Próximo paso de diseño: acceso y registro (fase 5).
+- Fase: bloque 3, fase 10 implementada en local tras [Experiencia móvil](tasks/T-031-campo.md). Sin despliegue.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-032](tasks/T-032-documentos.md) — PDF y entrega al cliente. 249 pruebas, lint y compilación correctos. Pendiente verificar correo real de prueba y compartir desde móvil físico.
+- [T-031](tasks/T-031-campo.md) — experiencia móvil del técnico. 242 pruebas, lint y compilación correctos. Pendiente móvil físico con sesión de prueba, GPS, cámara, firma, sincronización real y albarán.
+- [T-023](tasks/T-023-panel.md) — indicadores, avisos, actividad comparada, últimos partes y equipo. 211 pruebas, lint y build correctos. Pendiente comprobar con sesión real.
+- [T-022](tasks/T-022-navegacion.md) — navegación de oficina y campo, cabecera y modo obra. 208 pruebas, lint y build correctos. Validación visual con datos simulados.
+- [T-021](tasks/T-021-acceso.md) — acceso, registro, invitaciones, recuperación y primeros pasos. 198 pruebas, lint y build correctos. Pendiente recorrido con cuenta de prueba y móvil físico.
 - [T-020](tasks/T-020-animaciones.md) — demostración del parte nº 024, firma y sello verificados en Chrome. Lint, 190 pruebas y build correctos.
 - [T-019](tasks/T-019-landing.md) — secciones y PDF de ejemplo revisados en local. Pendiente comprobar en dispositivo físico y completar los textos legales antes de publicar.
 - [T-018](tasks/T-018-portada.md) — portada revisada a 1280 y 390 px, mensajes de beta comprobados en local. 190 pruebas, lint y build correctos.

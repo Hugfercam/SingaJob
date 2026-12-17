@@ -115,3 +115,19 @@ crear los nuevos. Valorado como **idea de futuro**, no para ahora.
 3. Autocompletar el precio de una partida con el último usado.
 4. Dictado por voz en las notas.
 5. Solo entonces, valorar el asistente con datos reales.
+
+## Marca blanca en documentos comerciales · 2026-12-17
+
+Mejora futura solicitada tras la fase 8.7. Permitir que cada empresa personalice
+presupuestos y albaranes con su logotipo, colores corporativos, pie de página
+y condiciones comerciales. Ampliar la vista previa de Empresa para comprobar
+el resultado antes de guardar. Pendiente de diseño e implementación, sin fecha.
+
+## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
+
+- **Fase 9.** Experiencia móvil del técnico. Listado y ejecución de partes,
+  progreso, materiales, comprobaciones, fotos, firma a pantalla completa,
+  acciones inferiores, modo obra, avisos sin conexión y confirmación de cierre.
+- **Fase 10.** Documentos y acabado final. Presupuestos, albaranes, firmas,
+  correos, carga, errores, confirmaciones, estados vacíos, accesibilidad,
+  adaptación a pantallas y pruebas de rendimiento y regresión.

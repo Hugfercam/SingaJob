@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/primitives";
 import type { WorkOrderStatus } from "@/lib/generated/prisma/client";
@@ -40,6 +40,16 @@ export function WorkOrderStatusButtons({
   canCancel: boolean;
   withLocation: boolean;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [target, setTarget] = useState<"COMPLETED" | "CANCELLED">("COMPLETED");
+  const [unfinished, setUnfinished] = useState<HTMLElement | null>(null);
+
+  function review(next: typeof target) {
+    setTarget(next);
+    setUnfinished(document.querySelector<HTMLElement>('[data-part-pending="true"]'));
+    dialog.current?.showModal();
+  }
+
   const router = useRouter();
   const [state, setState] = useState<
     { status: "idle" | "saving" } | { status: "error"; error: string } | { status: "queued" }
@@ -71,59 +81,64 @@ export function WorkOrderStatusButtons({
   }
 
   const busy = state.status === "saving";
+  const closing = target === "COMPLETED";
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-2 rounded-card border border-line bg-surface p-2 shadow-lg lg:bottom-4">
       {state.status === "error" ? (
         <p
           role="alert"
-          className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="max-h-[25dvh] overflow-y-auto rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {state.error}
         </p>
       ) : null}
 
       {state.status === "queued" ? (
-        <p className="rounded-control bg-warn/10 px-3 py-2 text-sm text-warn">
+        <p role="status" className="rounded-control bg-warn/10 px-3 py-2 text-sm text-warn">
           Guardado en el dispositivo. Se enviará al recuperar la conexión.
         </p>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        {status === "PENDING" ? (
-          <Button
-            type="button"
-            size="lg"
-            onClick={() => void change("IN_PROGRESS")}
-            disabled={busy}
-          >
-            {busy ? "Un momento…" : "Empezar el parte"}
+      {state.status !== "queued" && (
+        <div className="flex gap-2">
+          <Button type="button" className="flex-1" disabled={busy}
+            onClick={() => status === "PENDING" ? void change("IN_PROGRESS") : review("COMPLETED")}>
+            {busy ? "Un momento…" : status === "PENDING" ? "Empezar" : "Completar"}
           </Button>
-        ) : null}
-
-        {status === "IN_PROGRESS" ? (
-          <Button
-            type="button"
-            size="lg"
-            onClick={() => void change("COMPLETED")}
-            disabled={busy}
-          >
-            {busy ? "Un momento…" : "Completar"}
-          </Button>
-        ) : null}
-
-        {canCancel && status !== "COMPLETED" && status !== "CANCELLED" ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            onClick={() => void change("CANCELLED")}
-            disabled={busy}
-          >
-            Cancelar
-          </Button>
-        ) : null}
-      </div>
+          {canCancel && (
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => review("CANCELLED")}>
+              Cancelar
+            </Button>
+          )}
+        </div>
+      )}
+      <dialog ref={dialog} aria-labelledby="review-title"
+        className="m-auto w-[min(92vw,26rem)] rounded-card bg-surface p-5 text-ink backdrop:bg-brand/60">
+        <h2 id="review-title" className="font-display text-2xl font-semibold">
+          {closing ? "¿Completar el parte?" : "¿Cancelar el parte?"}
+        </h2>
+        <p className="my-4 text-sm text-ink-soft">
+          {unfinished
+            ? "Hay cambios sin guardar o en proceso. Vuelve al parte para revisarlos antes de cerrar."
+            : "Una vez cerrado no podrás modificar los campos, los materiales ni las firmas."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => {
+            dialog.current?.close();
+            unfinished?.scrollIntoView({ block: "center" });
+          }}>Volver</Button>
+          {!unfinished && (
+            <Button type="button" variant={closing ? "primary" : "danger"}
+              onClick={() => {
+                dialog.current?.close();
+                void change(target);
+              }}>
+              {closing ? "Sí, completar" : "Sí, cancelar"}
+            </Button>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 }

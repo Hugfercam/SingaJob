@@ -15,41 +15,51 @@ export function QuoteLineForm({ quoteId }: { quoteId: string }) {
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-2">
+    <form action={formAction} className="@container flex flex-col gap-3 border-t border-line pt-4">
       <input type="hidden" name="quoteId" value={quoteId} />
 
-      <div className="grid grid-cols-[1fr_4.5rem_5.5rem] gap-2">
-        <input
-          name="description"
-          required
-          maxLength={160}
-          placeholder="Qué incluye"
-          aria-label="Descripción de la línea"
-          className={controlClass}
-        />
-        <input
-          name="quantity"
-          defaultValue="1"
-          inputMode="decimal"
-          placeholder="Cant."
-          aria-label="Cantidad"
-          className={controlClass}
-        />
-        <input
-          name="unitPrice"
-          inputMode="decimal"
-          placeholder="€/ud"
-          aria-label="Precio por unidad en euros"
-          className={controlClass}
-        />
+      <h3 className="font-semibold text-brand">Nueva línea</h3>
+      <div className="grid grid-cols-2 gap-2 @lg:grid-cols-[minmax(0,1fr)_5rem_7rem]">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium col-span-2 @lg:col-span-1">
+          Descripción
+          <input
+            name="description"
+            required
+            maxLength={160}
+            placeholder="Qué incluye"
+            aria-label="Descripción de la línea"
+            className={controlClass}
+          />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+          Cantidad
+          <input
+            name="quantity"
+            defaultValue="1"
+            inputMode="decimal"
+            placeholder="Cant."
+            aria-label="Cantidad"
+            className={controlClass}
+          />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+          Precio/ud. (€)
+          <input
+            name="unitPrice"
+            inputMode="decimal"
+            placeholder="€/ud"
+            aria-label="Precio por unidad en euros"
+            className={controlClass}
+          />
+        </label>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-sm text-ink">
+        <label className="tap flex items-center gap-1.5 text-sm text-ink">
           <input type="radio" name="kind" value="MATERIAL" defaultChecked />
           Material
         </label>
-        <label className="flex items-center gap-1.5 text-sm text-ink">
+        <label className="tap flex items-center gap-1.5 text-sm text-ink">
           <input type="radio" name="kind" value="LABOR" />
           Mano de obra
         </label>

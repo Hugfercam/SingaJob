@@ -16,12 +16,13 @@ export default async function NewTemplatePage() {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-6 py-12">
+    <div className="flex w-full min-w-0 flex-col gap-5 wrap-anywhere">
+      <Link href="/plantillas" className="self-start text-sm font-medium text-brand hover:underline">‹ Plantillas</Link>
       <header className="flex flex-col gap-1">
         <p className="text-sm font-medium tracking-wide text-brand uppercase">
           {company.name}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="font-display text-3xl leading-tight font-bold text-brand sm:text-4xl">
           Nueva plantilla
         </h1>
         <p className="text-sm text-ink-soft">
@@ -34,13 +35,6 @@ export default async function NewTemplatePage() {
         initialDescription=""
         initialFields={[]}
       />
-
-      <Link
-        className="text-sm font-medium text-brand underline underline-offset-4"
-        href="/plantillas"
-      >
-        Volver a plantillas
-      </Link>
-    </main>
+    </div>
   );
 }

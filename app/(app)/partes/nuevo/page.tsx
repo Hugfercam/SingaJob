@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/lib/auth/guards";
-import { listClients, listProjectOptions } from "@/lib/clients/queries";
+import { listClientOptions, listProjectOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
 import { listTemplates } from "@/lib/templates/queries";
 import { WorkOrderForm } from "@/components/work-orders/work-order-form";
@@ -16,11 +16,14 @@ export const metadata: Metadata = {
 // Depende de la sesión: nunca se prerenderiza.
 export const instant = false;
 
-export default async function NewWorkOrderPage() {
+export default async function NewWorkOrderPage({ searchParams }: {
+  searchParams: Promise<{ cliente?: string; obra?: string; responsable?: string; plantilla?: string }>;
+}) {
+  const { cliente, obra, responsable, plantilla } = await searchParams;
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
 
   const [clients, projects, templates, users] = await Promise.all([
-    listClients(company.id),
+    listClientOptions(company.id),
     listProjectOptions(company.id),
     listTemplates(company.id),
     listAssignableUsers(company.id),
@@ -32,7 +35,7 @@ export default async function NewWorkOrderPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-6 py-12">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <p className="text-sm font-medium tracking-wide text-brand uppercase">
           {company.name}
@@ -44,10 +47,11 @@ export default async function NewWorkOrderPage() {
       </header>
 
       <WorkOrderForm
-        clients={clients.map((client) => ({
-          id: client.id,
-          name: client.name,
-        }))}
+        clients={clients}
+        initialClientId={cliente}
+        initialProjectId={obra}
+        initialAssigneeId={responsable}
+        initialTemplateId={plantilla}
         projects={projects}
         templates={templates.map((template) => ({
           id: template.id,
@@ -66,6 +70,6 @@ export default async function NewWorkOrderPage() {
       >
         Volver a partes
       </Link>
-    </main>
+    </div>
   );
 }

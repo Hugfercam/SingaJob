@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AccessPage, accessLink } from "@/components/auth/access-page";
+
 import { AcceptForm } from "@/components/invitations/accept-form";
 import { roleLabel } from "@/lib/domain/roles";
 import { INVALID_INVITATION_MESSAGE } from "@/lib/invitations/invitation";
@@ -25,40 +27,28 @@ export default async function InvitationPage({
 
   if (!invitation || invitation.status !== "pending") {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-6 py-12">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Invitación no válida
-        </h1>
-        <p className="text-sm text-ink-soft">{INVALID_INVITATION_MESSAGE}</p>
-        <Link
-          className="text-sm font-medium text-brand underline underline-offset-4"
-          href="/login"
-        >
-          Ir a iniciar sesión
-        </Link>
-      </main>
+      <AccessPage
+        label="Invitación al equipo"
+        title="Invitación no válida"
+        description={INVALID_INVITATION_MESSAGE}
+      >
+        <Link href="/login" className={accessLink}>Ir a iniciar sesión</Link>
+      </AccessPage>
     );
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-12">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium tracking-wide text-brand uppercase">
-          {invitation.companyName}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Te han invitado a SignaJob
-        </h1>
-        <p className="text-sm text-ink-soft">
-          Entrarás como {roleLabel(invitation.role).toLowerCase()} con el email{" "}
-          <span className="font-medium text-ink">
-            {invitation.email}
-          </span>
-          .
-        </p>
-      </header>
-
+    <AccessPage
+      label="Invitación al equipo"
+      title="Únete a tu equipo"
+      description={
+        <>
+          Entrarás en <strong>{invitation.companyName}</strong> como {roleLabel(invitation.role).toLowerCase()} con el correo{" "}
+          <strong>{invitation.email}</strong>.
+        </>
+      }
+    >
       <AcceptForm token={token} />
-    </main>
+    </AccessPage>
   );
 }

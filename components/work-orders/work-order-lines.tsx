@@ -115,7 +115,7 @@ export function WorkOrderLines({
           {lines.map((line) => (
             <li key={line.id} className="flex items-start justify-between gap-3 py-2">
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium text-ink">
+                <span className="wrap-anywhere text-sm font-medium text-ink">
                   {line.description}
                 </span>
                 <span className="tabular text-xs text-ink-soft">
@@ -134,7 +134,7 @@ export function WorkOrderLines({
                     type="button"
                     onClick={() => void remove(line.id)}
                     disabled={removing === line.id}
-                    className="text-xs font-medium text-danger underline underline-offset-2 disabled:opacity-50"
+                    className="tap text-xs font-medium text-danger underline underline-offset-2 disabled:opacity-50"
                   >
                     {removing === line.id ? "…" : "Quitar"}
                   </button>
@@ -166,63 +166,71 @@ export function WorkOrderLines({
       ) : null}
 
       {readOnly ? null : (
-        <form onSubmit={add} className="flex flex-col gap-2">
-          <div className="grid grid-cols-[1fr_4.5rem_5.5rem] gap-2">
-            <input
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Qué es"
-              aria-label="Descripción de la línea"
-              required
-              maxLength={120}
-              className={controlClass}
-            />
-            <input
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-              inputMode="decimal"
-              placeholder="Cant."
-              aria-label="Cantidad"
-              className={controlClass}
-            />
-            <input
-              value={unitPrice}
-              onChange={(event) => setUnitPrice(event.target.value)}
-              inputMode="decimal"
-              placeholder="€/ud"
-              aria-label="Precio por unidad en euros"
-              className={controlClass}
-            />
-          </div>
+        <form onSubmit={add} data-part-pending={Boolean(description || unitPrice || quantity !== "1" || removing || state.status === "saving")}>
+          <fieldset disabled={state.status === "saving"} className="flex min-w-0 flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3 text-sm font-medium sm:grid-cols-4">
+              <label className="col-span-2">Descripción
+                <input
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder={kind === "MATERIAL" ? "Ej. Tubo de cobre" : "Ej. Instalación"}
+                  aria-label="Descripción de la línea"
+                  required
+                  maxLength={120}
+                  className={controlClass}
+                />
+              </label>
+              <label>Cantidad
+                <input
+                  value={quantity}
+                  onChange={(event) => setQuantity(event.target.value)}
+                  inputMode="decimal"
+                  placeholder="Cant."
+                  aria-label="Cantidad"
+                  className={controlClass}
+                />
+              </label>
+              <label>Precio (€ / ud.)
+                <input
+                  value={unitPrice}
+                  onChange={(event) => setUnitPrice(event.target.value)}
+                  inputMode="decimal"
+                  placeholder="€/ud"
+                  aria-label="Precio por unidad en euros"
+                  className={controlClass}
+                />
+              </label>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-sm text-ink">
-              <input
-                type="radio"
-                name="kind"
-                checked={kind === "MATERIAL"}
-                onChange={() => setKind("MATERIAL")}
-              />
-              Material
-            </label>
-            <label className="flex items-center gap-1.5 text-sm text-ink">
-              <input
-                type="radio"
-                name="kind"
-                checked={kind === "LABOR"}
-                onChange={() => setKind("LABOR")}
-              />
-              Mano de obra
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="tap flex grow items-center justify-center gap-1.5 rounded-control border border-line px-1 text-sm text-ink has-checked:bg-accent-soft">
+                <input
+                  type="radio"
+                  name="kind"
+                  checked={kind === "MATERIAL"}
+                  onChange={() => setKind("MATERIAL")}
+                />
+                Material
+              </label>
+              <label className="tap flex grow items-center justify-center gap-1.5 rounded-control border border-line px-1 text-sm text-ink has-checked:bg-accent-soft">
+                <input
+                  type="radio"
+                  name="kind"
+                  checked={kind === "LABOR"}
+                  onChange={() => setKind("LABOR")}
+                />
+                Mano de obra
+              </label>
 
-            <button
-              type="submit"
-              disabled={state.status === "saving"}
-              className={buttonClass({ variant: "secondary", className: "ml-auto" })}
-            >
-              {state.status === "saving" ? "Añadiendo…" : "Añadir línea"}
-            </button>
-          </div>
+              <button
+                type="submit"
+                disabled={state.status === "saving"}
+                className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })}
+              >
+                {state.status === "saving" ? "Añadiendo…" : "Añadir línea"}
+              </button>
+            </div>
+          </fieldset>
         </form>
       )}
     </div>

@@ -53,6 +53,7 @@ export async function assignWorkOrder(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/equipo");
+  revalidatePath("/equipo/[id]", "page");
   revalidatePath("/partes");
   revalidatePath(`/partes/${workOrder.id}`);
 }
@@ -84,4 +85,5 @@ export async function updateUserContact(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/equipo");
+  revalidatePath(`/equipo/${userId}`);
 }

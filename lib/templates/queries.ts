@@ -7,6 +7,7 @@ export type TemplateListItem = {
   name: string;
   description: string | null;
   fieldCount: number;
+  fields: FieldDefinition[];
   updatedAt: Date;
 };
 
@@ -25,10 +26,10 @@ export async function listTemplates(
     },
   });
 
-  return templates.map(({ fields, ...template }) => ({
-    ...template,
-    fieldCount: readFieldDefinitions(fields).length,
-  }));
+  return templates.map(({ fields, ...template }) => {
+    const definitions = readFieldDefinitions(fields);
+    return { ...template, fields: definitions, fieldCount: definitions.length };
+  });
 }
 
 export type TemplateDetail = {

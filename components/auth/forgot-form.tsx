@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AccessNotice } from "@/components/auth/access-feedback";
 
 import { buttonClass, controlClass, Field } from "@/components/ui/primitives";
 import { requestPasswordReset, type ResetState } from "@/lib/auth/reset-actions";
@@ -16,9 +17,8 @@ export function ForgotForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <Field
-        label="Email"
+        label="Correo electrónico"
         htmlFor="email"
-        hint="El de la cuenta con la que entras en SignaJob."
         required
       >
         <input
@@ -32,21 +32,11 @@ export function ForgotForm() {
       </Field>
 
       {state && "error" in state ? (
-        <p
-          role="alert"
-          className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
+        <AccessNotice>{state.error}</AccessNotice>
       ) : null}
 
       {state && "ok" in state ? (
-        <p
-          role="status"
-          className="rounded-control bg-brand-soft px-3 py-2 text-sm text-brand"
-        >
-          {state.ok}
-        </p>
+        <AccessNotice success>{state.ok}</AccessNotice>
       ) : null}
 
       <button

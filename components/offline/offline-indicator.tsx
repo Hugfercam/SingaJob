@@ -98,7 +98,7 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-amber-100 px-4 py-2 text-sm text-warn"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-warn/20 bg-paper px-4 py-2 text-sm font-medium text-warn lg:px-10"
     >
       <span>
         {online
@@ -108,7 +108,7 @@ export function OfflineIndicator() {
 
       <span className="flex items-center gap-2">
         {pending > 0 ? (
-          <span className="rounded bg-amber-900 px-1.5 py-0.5 text-xs font-medium text-amber-50">
+          <span className="rounded bg-warn px-1.5 py-0.5 text-xs font-medium text-surface">
             {pending} {pending === 1 ? "pendiente" : "pendientes"}
           </span>
         ) : null}
@@ -116,7 +116,7 @@ export function OfflineIndicator() {
           <button
             type="button"
             onClick={() => void sync()}
-            className="rounded border border-amber-900 px-2 py-0.5 text-xs font-medium"
+            className="tap rounded-control border border-warn px-3 py-1 text-xs font-medium"
           >
             Reintentar
           </button>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CompanyForm } from "@/components/company/company-form";
-import { SectionTitle } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
 import { getPrisma } from "@/lib/db";
 import { Role } from "@/lib/generated/prisma/client";
@@ -22,34 +21,24 @@ export default async function CompanyPage() {
   });
 
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
-          Datos de la empresa
+    <div className="@container flex min-w-0 flex-col gap-5 wrap-anywhere">
+      <Link href="/mas" className="self-start text-sm font-medium text-brand hover:underline">‹ Más</Link>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl leading-tight font-bold text-brand @xl:text-4xl">
+          Identidad de empresa
         </h1>
-        <p className="text-sm text-ink-soft">
-          Estos datos aparecen en la cabecera de cada albarán.
-        </p>
+        <a href="#documentos" className="tap inline-flex items-center text-sm font-medium text-brand underline underline-offset-4 @3xl:hidden">
+          Ver documentos ↓
+        </a>
       </header>
-
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Emisor</SectionTitle>
-        <CompanyForm
-          defaultValues={{
-            name: company.name,
-            cif: company.cif ?? "",
-            address: company.address ?? "",
-            phone: company.phone ?? "",
-          }}
-        />
-      </section>
-
-      <Link
-        href="/mas"
-        className="text-sm font-medium text-brand underline underline-offset-4"
-      >
-        Volver a Más
-      </Link>
-    </>
+      <CompanyForm
+        defaultValues={{
+          name: company.name,
+          cif: company.cif ?? "",
+          address: company.address ?? "",
+          phone: company.phone ?? "",
+        }}
+      />
+    </div>
   );
 }

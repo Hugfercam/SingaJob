@@ -135,6 +135,7 @@ export function WorkOrderFields({
   values: WorkOrderValues;
   readOnly: boolean;
 }) {
+  const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<State>({ status: "idle" });
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -157,6 +158,7 @@ export function WorkOrderFields({
       }
     }
 
+    setDirty(false);
     setState({ status: "saving" });
 
     const result = await submit({
@@ -179,7 +181,8 @@ export function WorkOrderFields({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form data-part-pending={dirty || state.status === "saving" || state.status === "rejected"}
+      onChange={() => setDirty(true)} onSubmit={handleSubmit} className="flex flex-col gap-4">
       {state.status === "rejected" ? (
         <p
           role="alert"
@@ -189,64 +192,38 @@ export function WorkOrderFields({
         </p>
       ) : null}
 
-      {state.status === "saved" ? (
-        <p className="rounded-lg bg-brand-soft/60 px-3 py-2 text-sm text-brand">
-          Guardado.
-        </p>
-      ) : null}
-
-      {state.status === "queued" ? (
-        <p className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
-          Guardado en el dispositivo. Se enviará al recuperar la conexión.
-        </p>
-      ) : null}
-
       {fields.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-sm text-ink-soft">
           Este parte no tiene campos: se creó sin plantilla.
         </p>
       ) : null}
 
-      {fields.map((field) => {
-        const error =
-          state.status === "rejected" ? state.errors?.[field.id] : undefined;
+      <WorkOrderControls
+        fields={fields}
+        values={values}
+        readOnly={readOnly}
+        errors={state.status === "rejected" ? state.errors : undefined}
+      />
 
-        return (
-          <div key={field.id} className="flex flex-col gap-1">
-            <label
-              htmlFor={`field_${field.id}`}
-              className="text-sm font-medium text-ink"
-            >
-              {field.label}
-              {field.required ? (
-                <span className="ml-0.5 text-danger" aria-hidden="true">
-                  *
-                </span>
-              ) : null}
-            </label>
+      {!dirty && state.status === "saved" ? (
+        <p role="status" className="rounded-lg bg-brand-soft/60 px-3 py-2 text-sm text-brand">
+          Guardado.
+        </p>
+      ) : null}
 
-            <Control field={field} value={values[field.id]} disabled={readOnly} />
+      {!dirty && state.status === "queued" ? (
+        <p role="status" className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+          Guardado en el dispositivo. Se enviará al recuperar la conexión.
+        </p>
+      ) : null}
 
-            {field.help ? (
-              <p className="text-xs text-ink-soft">{field.help}</p>
-            ) : null}
-
-            {error ? (
-              <p className="text-xs text-danger" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
-        );
-      })}
-
-      {readOnly ? null : (
+      {readOnly || !fields.length ? null : (
         <button
           type="submit"
           disabled={state.status === "saving"}
           className="tap inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-base font-medium text-paper transition-colors hover:bg-brand/90 disabled:opacity-50"
         >
-          {state.status === "saving" ? "Guardando…" : "Guardar"}
+          {state.status === "saving" ? "Guardando…" : dirty ? "Guardar cambios" : "Guardar"}
         </button>
       )}
     </form>
@@ -287,10 +264,12 @@ function ChecklistField({
 
   return (
     <div className="flex flex-col gap-2">
+      <progress aria-label="Comprobaciones marcadas" max={options.length || 1} value={picked.length}
+        className="h-2 w-full overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent-ink [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent-ink" />
       <ul className="flex flex-col gap-1">
         {options.map((option) => (
           <li key={option}>
-            <label className="tap flex items-center gap-2.5 rounded-control px-1 py-1.5 text-sm text-ink">
+            <label className="tap flex items-center gap-2.5 rounded-control border border-line px-3 py-2 text-sm text-ink has-checked:border-accent has-checked:bg-accent-soft">
               <input
                 name={name}
                 type="checkbox"
@@ -298,7 +277,7 @@ function ChecklistField({
                 disabled={disabled}
                 checked={picked.includes(option)}
                 onChange={(event) => toggle(option, event.target.checked)}
-                className="size-5 accent-[var(--color-brand)]"
+                className="size-5 shrink-0 accent-[var(--color-brand)]"
               />
               {option}
             </label>
@@ -319,5 +298,54 @@ function ChecklistField({
           : ""}
       </p>
     </div>
+  );
+}
+
+/** Los controles se pueden probar fuera del formulario de guardado del parte. */
+export function WorkOrderControls({
+  fields,
+  values,
+  readOnly,
+  errors,
+}: {
+  fields: FieldDefinition[];
+  values: WorkOrderValues;
+  readOnly: boolean;
+  errors?: Record<string, string>;
+}) {
+  return (
+    <>
+      {fields.map((field) => {
+        const error = errors?.[field.id];
+
+        return (
+          <div key={field.id} className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+            <label
+              htmlFor={`field_${field.id}`}
+              className="text-sm font-medium text-ink"
+            >
+              {field.label}
+              {field.required ? (
+                <span className="ml-0.5 text-danger" aria-hidden="true">
+                  *
+                </span>
+              ) : null}
+            </label>
+
+            <Control field={field} value={values[field.id]} disabled={readOnly} />
+
+            {field.help ? (
+              <p className="text-xs text-ink-soft">{field.help}</p>
+            ) : null}
+
+            {error ? (
+              <p className="text-xs text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+    </>
   );
 }

@@ -127,14 +127,14 @@ export function Stat({
 
   return (
     <div
-      className={`flex flex-col gap-1 rounded-card border px-panel py-stack shadow-card ${styles[tone]}`}
+      className={`@container flex min-w-0 flex-col gap-1 rounded-card border px-1 py-stack shadow-card sm:px-panel ${styles[tone]}`}
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="text-[11px] leading-tight font-semibold tracking-wider text-ink-soft uppercase">
+        <span className="text-[12px] leading-tight font-semibold wrap-anywhere text-ink-soft @min-[7.5rem]:text-[11px] @min-[7.5rem]:tracking-wider @min-[7.5rem]:uppercase">
           {label}
         </span>
         {icon ? (
-          <span className="text-ink-soft" aria-hidden="true">
+          <span className="hidden text-ink-soft @min-[7.5rem]:block" aria-hidden="true">
             {icon}
           </span>
         ) : null}

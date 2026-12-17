@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AccessNotice } from "@/components/auth/access-feedback";
 
 import { buttonClass, controlClass, Field } from "@/components/ui/primitives";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-reset";
@@ -48,12 +49,7 @@ export function ResetForm({ token }: { token: string }) {
       </Field>
 
       {state && "error" in state ? (
-        <p
-          role="alert"
-          className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
+        <AccessNotice>{state.error}</AccessNotice>
       ) : null}
 
       <button

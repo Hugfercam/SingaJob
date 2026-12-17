@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { AccessNotice } from "@/components/auth/access-feedback";
 
+import { buttonClass, controlClass } from "@/components/ui/primitives";
 import { acceptInvitation, type AcceptState } from "@/lib/invitations/actions";
 
 const initialState: AcceptState = null;
-
-const fieldClass =
-  "tap w-full rounded-control border border-line bg-surface px-3 py-2 text-base text-ink outline-none transition-colors placeholder:text-ink-soft/70 focus:border-brand";
 
 export function AcceptForm({ token }: { token: string }) {
   // El token viaja fijado al servidor: no se puede manipular desde la página.
@@ -20,12 +19,7 @@ export function AcceptForm({ token }: { token: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
+        <AccessNotice>{state.error}</AccessNotice>
       ) : null}
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
@@ -36,7 +30,7 @@ export function AcceptForm({ token }: { token: string }) {
           autoComplete="name"
           required
           defaultValue={state?.name ?? ""}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
 
@@ -48,7 +42,7 @@ export function AcceptForm({ token }: { token: string }) {
           autoComplete="new-password"
           minLength={10}
           required
-          className={fieldClass}
+          className={controlClass}
         />
         <span className="text-xs font-normal text-ink-soft">
           Al menos 10 caracteres.
@@ -58,7 +52,7 @@ export function AcceptForm({ token }: { token: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 tap inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-base font-medium text-paper transition-colors hover:bg-brand/90 disabled:opacity-50"
+        className={buttonClass({ size: "lg", className: "mt-2 w-full" })}
       >
         {pending ? "Entrando…" : "Aceptar invitación y entrar"}
       </button>

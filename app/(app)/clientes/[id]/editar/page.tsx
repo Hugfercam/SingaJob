@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ClientForm } from "@/components/clients/client-form";
 import { requireRole } from "@/lib/auth/guards";
-import { getClientDetail, listOwnerOptions } from "@/lib/clients/queries";
+import { getClientForEdit, listOwnerOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function EditClientPage({
   const { id } = await params;
 
   const [client, owners] = await Promise.all([
-    getClientDetail(company.id, id),
+    getClientForEdit(company.id, id),
     listOwnerOptions(company.id),
   ]);
 

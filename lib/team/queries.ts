@@ -1,7 +1,8 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import type { Role, WorkOrderStatus } from "@/lib/generated/prisma/client";
-import { entryDurationMs } from "@/lib/time-tracking/format";
+import type { EntryLike } from "@/lib/time-tracking/format";
+import { durationWithin, overlappingEntries, startOfWeek } from "@/lib/time-tracking/period";
 
 export type TeamWorkOrder = {
   id: string;
@@ -13,6 +14,7 @@ export type TeamMember = {
   id: string;
   name: string;
   role: Role;
+  email: string;
   skills: string[];
   phone: string | null;
   openCount: number;
@@ -29,25 +31,30 @@ export type TeamBoard = {
     id: string;
     title: string;
     clientName: string;
+    status: WorkOrderStatus;
     createdAt: Date;
   }[];
   summary: {
     activePeople: number;
+    clockedIn: number;
     openWorkOrders: number;
     unassignedCount: number;
     hoursThisWeekMs: number;
   };
 };
 
-/** Lunes a las 00:00 de la semana en curso. */
-function startOfWeek(now: Date): Date {
-  const start = new Date(now);
-  const day = (start.getDay() + 6) % 7;
+const memberFields = {
+  id: true, name: true, email: true, role: true, skills: true, phone: true,
+} as const;
 
-  start.setDate(start.getDate() - day);
-  start.setHours(0, 0, 0, 0);
-
-  return start;
+function weeklySummary(entries: EntryLike[], weekStart: Date, now: Date) {
+  const hoursThisWeekMs = entries.reduce(
+    (sum, entry) => sum + durationWithin(entry, weekStart, now), 0,
+  );
+  return {
+    hoursThisWeekMs,
+    clockedInSince: entries.find((entry) => !entry.endedAt)?.startedAt ?? null,
+  };
 }
 
 /**
@@ -68,7 +75,7 @@ export async function getTeamBoard(
       prisma.user.findMany({
         where: { ...tenantScope(companyId), active: true },
         orderBy: [{ role: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, role: true, skills: true, phone: true },
+        select: memberFields,
       }),
       prisma.workOrder.findMany({
         where: {
@@ -87,14 +94,14 @@ export async function getTeamBoard(
       prisma.workOrder.findMany({
         where: {
           ...tenantScope(companyId),
-          status: "PENDING",
+          status: { in: ["PENDING", "IN_PROGRESS"] },
           assignedToId: null,
         },
         orderBy: { createdAt: "asc" },
-        take: 20,
         select: {
           id: true,
           title: true,
+          status: true,
           createdAt: true,
           client: { select: { name: true } },
         },
@@ -104,13 +111,13 @@ export async function getTeamBoard(
         where: {
           ...tenantScope(companyId),
           status: "COMPLETED",
-          completedAt: { gte: weekStart },
+          completedAt: { gte: weekStart, lte: now },
           assignedToId: { not: null },
         },
         _count: { _all: true },
       }),
       prisma.timeEntry.findMany({
-        where: { ...tenantScope(companyId), startedAt: { gte: weekStart } },
+        where: { ...tenantScope(companyId), ...overlappingEntries(weekStart, now) },
         select: { userId: true, startedAt: true, endedAt: true },
       }),
     ]);
@@ -126,21 +133,12 @@ export async function getTeamBoard(
   const members: TeamMember[] = users.map((user) => {
     const mine = openWorkOrders.filter((order) => order.assignedToId === user.id);
     const myEntries = entries.filter((entry) => entry.userId === user.id);
-    const openEntry = myEntries.find((entry) => entry.endedAt === null);
 
     return {
-      id: user.id,
-      name: user.name,
-      role: user.role,
-      skills: user.skills,
-      phone: user.phone,
+      ...user,
       openCount: mine.length,
       completedThisWeek: completedByUser.get(user.id) ?? 0,
-      hoursThisWeekMs: myEntries.reduce(
-        (sum, entry) => sum + entryDurationMs(entry, now),
-        0,
-      ),
-      clockedInSince: openEntry?.startedAt ?? null,
+      ...weeklySummary(myEntries, weekStart, now),
       openWorkOrders: mine.slice(0, 3).map((order) => ({
         id: order.id,
         title: order.title,
@@ -155,11 +153,13 @@ export async function getTeamBoard(
       id: order.id,
       title: order.title,
       clientName: order.client.name,
+      status: order.status,
       createdAt: order.createdAt,
     })),
     summary: {
       activePeople: users.length,
-      openWorkOrders: openWorkOrders.length,
+      clockedIn: members.filter((member) => member.clockedInSince).length,
+      openWorkOrders: openWorkOrders.length + unassigned.length,
       unassignedCount: unassigned.length,
       hoursThisWeekMs: members.reduce(
         (sum, member) => sum + member.hoursThisWeekMs,
@@ -167,4 +167,47 @@ export async function getTeamBoard(
       ),
     },
   };
+}
+
+/** Ficha de un miembro activo. Solo se leen los datos visibles en Equipo. */
+export async function getTeamMember(companyId: string, id: string, now = new Date()) {
+  const prisma = getPrisma();
+  const scope = tenantScope(companyId);
+  const member = await prisma.user.findFirst({
+    where: { ...scope, id, active: true },
+    select: memberFields,
+  });
+  if (!member) return null;
+
+  const weekStart = startOfWeek(now);
+  const assigned = { ...scope, assignedToId: id };
+  const orderFields = {
+    id: true, title: true, status: true, completedAt: true, startedAt: true,
+    client: { select: { name: true } },
+    project: { select: { name: true } },
+  } as const;
+
+  const [open, recent, completedThisWeek, entries] = await Promise.all([
+    prisma.workOrder.findMany({
+      where: { ...assigned, status: { in: ["PENDING", "IN_PROGRESS"] } },
+      select: orderFields,
+      orderBy: [{ startedAt: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
+    }),
+    prisma.workOrder.findMany({
+      where: { ...assigned, status: "COMPLETED", completedAt: { lte: now } },
+      select: orderFields,
+      orderBy: { completedAt: "desc" },
+      take: 8,
+    }),
+    prisma.workOrder.count({
+      where: { ...assigned, status: "COMPLETED", completedAt: { gte: weekStart, lte: now } },
+    }),
+    prisma.timeEntry.findMany({
+      where: { ...scope, userId: id, ...overlappingEntries(weekStart, now) },
+      select: { startedAt: true, endedAt: true },
+      orderBy: { startedAt: "desc" },
+    }),
+  ]);
+
+  return { ...member, open, recent, completedThisWeek, ...weeklySummary(entries, weekStart, now) };
 }

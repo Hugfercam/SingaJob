@@ -8,7 +8,7 @@ import { escapeHtml } from "./html";
  */
 
 const BRAND = "#002C69";
-const ACCENT = "#029F91";
+const ACCENT = "#00685F";
 const PAPER = "#F7F4ED";
 
 function layout({
@@ -17,11 +17,13 @@ function layout({
   title,
   body,
   cta,
+  attachment,
 }: {
   preview: string;
   eyebrow: string;
   title: string;
   body: string[];
+  attachment?: { company: string; title: string; details: string[] };
   cta?: { label: string; url: string };
 }): string {
   const paragraphs = body
@@ -30,6 +32,14 @@ function layout({
         `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1C1A17">${paragraph}</p>`,
     )
     .join("");
+
+  const summary = attachment
+    ? `<div style="background:#F7F4ED;border-left:4px solid ${ACCENT};padding:16px;margin:18px 0;border-radius:4px">
+        <p style="margin:0 0 8px;color:#00685F;font-size:12px;font-weight:bold">PDF ADJUNTO</p>
+        <p style="margin:0;font-size:18px;font-weight:bold;color:${BRAND}">${escapeHtml(attachment.title)}</p>
+        ${attachment.details.map(line => `<p style="margin:6px 0 0;font-size:15px;color:#1C1A17">${escapeHtml(line)}</p>`).join("")}
+      </div>`
+    : "";
 
   const button = cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px">
@@ -53,19 +63,20 @@ function layout({
     <span style="display:none;visibility:hidden;opacity:0;height:0;width:0">${escapeHtml(preview)}</span>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};padding:28px 16px">
       <tr><td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:14px;border:1px solid #E3DED3;overflow:hidden">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;table-layout:fixed;overflow-wrap:anywhere;font-family:Helvetica,Arial,sans-serif;background:#FFFFFF;border-radius:14px;border:1px solid #E3DED3;overflow:hidden">
           <tr><td style="background:${BRAND};padding:18px 24px">
-            <span style="font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:bold;color:${PAPER}">SignaJob</span>
+            <span style="font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:bold;color:${PAPER}">${escapeHtml(attachment?.company ?? "SignaJob")}</span>
           </td></tr>
           <tr><td style="padding:26px 24px 6px">
             <p style="margin:0 0 6px;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:${ACCENT};font-weight:bold">${escapeHtml(eyebrow)}</p>
             <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;color:#1C1A17">${escapeHtml(title)}</h1>
             ${paragraphs}
+            ${summary}
             ${button}
           </td></tr>
           <tr><td style="padding:18px 24px 22px">
             <p style="margin:0;font-size:11px;line-height:1.5;color:#57534E">
-              Este correo lo envía SignaJob porque alguien de tu empresa te ha invitado o lo has pedido tú.
+              ${attachment ? "Documento enviado a través de SignaJob. Si tienes alguna duda, contacta con la empresa que lo emite." : "Este correo lo envía SignaJob porque alguien de tu empresa te ha invitado o lo has pedido tú."}
             </p>
           </td></tr>
         </table>
@@ -183,9 +194,9 @@ export function albaranEmail({
   const text = [
     `Hola ${clientName}:`,
     "",
-    `Adjuntamos el albarán de «${workOrderTitle}», del ${day}, con las firmas, las fotos del trabajo y la ubicación.`,
+    `Adjuntamos en PDF el albarán de «${workOrderTitle}» del ${day}.`,
     "",
-    `Cualquier duda, responde a este correo.`,
+    `Si tienes alguna duda, contacta con la empresa que lo emite.`,
     "",
     companyName,
   ].join("\n");
@@ -194,11 +205,10 @@ export function albaranEmail({
     preview: `Albarán de ${workOrderTitle}`,
     eyebrow: "Albarán",
     title: "Aquí tienes tu albarán",
+    attachment: { company: companyName, title: workOrderTitle, details: [day] },
     body: [
-      `Hola <strong>${escapeHtml(clientName)}</strong>:`,
-      `Adjuntamos el albarán de «${escapeHtml(workOrderTitle)}», del ${escapeHtml(day)}, con las firmas, las fotos del trabajo y la ubicación.`,
-      "Lo llevas en el archivo PDF adjunto. Si algo no cuadra, responde a este correo y lo revisamos.",
-      `<strong>${escapeHtml(companyName)}</strong>`,
+      `Hola, <strong>${escapeHtml(clientName)}</strong>.`,
+      "Te enviamos el albarán del trabajo realizado. Puedes consultar los detalles en el PDF adjunto.",
     ],
   });
 
@@ -235,7 +245,7 @@ export function quoteEmail({
     `Te enviamos el presupuesto «${title}» (Nº ${number}) por un total de ${total}.`,
     ...(limit ? [`Es válido hasta el ${limit}.`] : []),
     "",
-    "Va adjunto en PDF. Cualquier duda, responde a este correo.",
+    "Va adjunto en PDF. Si tienes alguna duda, contacta con la empresa que lo emite.",
     "",
     companyName,
   ].join("\n");
@@ -243,13 +253,15 @@ export function quoteEmail({
   const html = layout({
     preview: `Presupuesto ${number}: ${title}`,
     eyebrow: "Presupuesto",
-    title: `Presupuesto ${escapeHtml(number)}`,
+    title: `Presupuesto ${number}`,
+    attachment: {
+      company: companyName,
+      title,
+      details: [`Total · ${total}`, ...(limit ? [`Válido hasta el ${limit}`] : [])],
+    },
     body: [
-      `Hola <strong>${escapeHtml(clientName)}</strong>:`,
-      `Te enviamos el presupuesto «${escapeHtml(title)}» por un total de <strong>${escapeHtml(total)}</strong>.`,
-      ...(limit ? [`Es válido hasta el ${escapeHtml(limit)}.`] : []),
-      "Va adjunto en PDF. Si algo no cuadra, responde a este correo y lo revisamos.",
-      `<strong>${escapeHtml(companyName)}</strong>`,
+      `Hola, <strong>${escapeHtml(clientName)}</strong>.`,
+      "En el PDF adjunto encontrarás el desglose de tu presupuesto.",
     ],
   });
 

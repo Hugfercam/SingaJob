@@ -41,14 +41,15 @@ export default async function QuoteDetailPage({
   const editable = isQuoteEditable(quote.status);
 
   return (
-    <>
+    <div className="@container flex flex-col gap-5 wrap-anywhere">
+      <Link href="/presupuestos" className="self-start text-sm font-medium text-brand hover:underline">‹ Presupuestos</Link>
       <header className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col">
-            <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+            <p className="text-xs font-semibold tracking-widest text-accent-ink uppercase">
               Presupuesto {quote.number}
             </p>
-            <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
+            <h1 className="font-display text-3xl leading-tight font-bold text-brand @xl:text-4xl">
               {quote.title}
             </h1>
           </div>
@@ -61,155 +62,165 @@ export default async function QuoteDetailPage({
           <Link href={`/clientes/${quote.clientId}`} className="font-medium text-brand underline underline-offset-4">
             {quote.clientName}
           </Link>
-          {quote.projectName ? ` · ${quote.projectName}` : ""}
+          {quote.projectName && (
+            <> · {quote.projectId ? (
+              <Link className="font-medium text-brand underline underline-offset-4" href={`/clientes/${quote.clientId}/obras/${quote.projectId}`}>
+                {quote.projectName}
+              </Link>
+            ) : quote.projectName}</>
+          )}
         </p>
 
         <p className="text-xs text-ink-soft">
-          {quote.validUntil
+          Alta el {dateFormat.format(quote.createdAt)} · {quote.validUntil
             ? `Válido hasta ${dateFormat.format(quote.validUntil)}`
             : "Sin fecha de validez"}
           {" · IVA "}
           {quote.taxRate}%
         </p>
+        <a href="#documento" className="tap inline-flex items-center self-start text-sm font-medium text-brand underline @3xl:hidden">Total, PDF y seguimiento ↓</a>
       </header>
 
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Líneas</SectionTitle>
+      <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Card as="section" className="flex min-w-0 flex-col gap-3 p-panel">
+          <SectionTitle>Conceptos ({quote.lines.length})</SectionTitle>
 
-        {quote.lines.length === 0 ? (
-          <p className="text-sm text-ink-soft">
-            Sin líneas todavía. Añade la primera abajo.
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {quote.lines.map((line) => (
-              <li key={line.id} className="flex items-start justify-between gap-3 py-2">
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium text-ink">
-                    {line.description}
+          {quote.lines.length === 0 ? (
+            <p className="text-sm text-ink-soft">
+              {editable ? "Añade el primer material o trabajo." : "Sin conceptos registrados."}
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {quote.lines.map((line) => (
+                <li key={line.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="font-medium text-brand">
+                      {line.description}
+                    </span>
+                    <span className="tabular text-xs text-ink-soft">
+                      {line.kind === "LABOR" ? "Mano de obra" : "Material"} ·{" "}
+                      {formatQuantity(line.quantity)} × {formatCents(line.unitPriceCents)}
+                    </span>
                   </span>
-                  <span className="tabular text-xs text-ink-soft">
-                    {line.kind === "LABOR" ? "Mano de obra" : "Material"} ·{" "}
-                    {formatQuantity(line.quantity)} × {formatCents(line.unitPriceCents)}
+                  <span className="flex flex-wrap items-center gap-3">
+                    <span className="tabular text-sm font-semibold text-ink">
+                      {formatCents(line.totalCents)}
+                    </span>
+                    {editable ? (
+                      <form action={removeQuoteLine}>
+                        <input type="hidden" name="quoteId" value={quote.id} />
+                        <input type="hidden" name="lineId" value={line.id} />
+                        <button
+                          type="submit"
+                          aria-label={"Quitar " + line.description}
+                          className="tap text-xs font-medium text-danger underline underline-offset-2"
+                        >
+                          Quitar
+                        </button>
+                      </form>
+                    ) : null}
                   </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-3">
-                  <span className="tabular text-sm font-semibold text-ink">
-                    {formatCents(line.totalCents)}
-                  </span>
-                  {editable ? (
-                    <form action={removeQuoteLine}>
-                      <input type="hidden" name="quoteId" value={quote.id} />
-                      <input type="hidden" name="lineId" value={line.id} />
-                      <button
-                        type="submit"
-                        className="text-xs font-medium text-danger underline underline-offset-2"
-                      >
-                        Quitar
-                      </button>
-                    </form>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        <Card className="flex flex-col gap-1 px-4 py-3 text-sm">
-          <span className="tabular flex justify-between text-ink-soft">
-            <span>Subtotal</span>
-            <span>{formatCents(quote.totals.subtotalCents)}</span>
-          </span>
-          <span className="tabular flex justify-between text-ink-soft">
-            <span>IVA ({quote.taxRate}%)</span>
-            <span>{formatCents(quote.totals.taxCents)}</span>
-          </span>
-          <span className="tabular flex justify-between border-t border-line pt-1 text-base font-semibold text-ink">
-            <span>Total</span>
-            <span>{formatCents(quote.totals.totalCents)}</span>
-          </span>
+          {editable && <QuoteLineForm quoteId={quote.id} />}
+          {quote.notes && <p className="border-t border-line pt-3 text-sm whitespace-pre-line">{quote.notes}</p>}
+          {quote.terms && <p className="text-sm whitespace-pre-line text-ink-soft">{quote.terms}</p>}
         </Card>
+        <aside id="documento" className="grid min-w-0 scroll-mt-28 grid-cols-1 gap-4">
+          <Card className="flex flex-col gap-2 bg-brand! p-panel text-sm text-paper">
+            <span className="tabular flex flex-wrap justify-between gap-2">
+              <span>Subtotal</span>
+              <span>{formatCents(quote.totals.subtotalCents)}</span>
+            </span>
+            <span className="tabular flex flex-wrap justify-between gap-2">
+              <span>IVA ({quote.taxRate}%)</span>
+              <span>{formatCents(quote.totals.taxCents)}</span>
+            </span>
+            <span className="tabular flex flex-wrap items-baseline justify-between gap-2 border-t border-paper/30 pt-3 text-xl font-semibold">
+              <span>Total</span>
+              <span>{formatCents(quote.totals.totalCents)}</span>
+            </span>
+          </Card>
+          <Card as="section" className="flex min-w-0 flex-col gap-3 p-panel">
+            <SectionTitle>Documento</SectionTitle>
+            <QuoteActions
+              quoteId={quote.id}
+              clientEmail={quote.clientEmail}
+              disabled={!editable}
+            />
+          </Card>
 
-        {editable ? <QuoteLineForm quoteId={quote.id} /> : null}
-      </section>
+          <Card as="section" className="flex min-w-0 flex-col gap-3 p-panel">
+            <SectionTitle>Seguimiento</SectionTitle>
+            <ol className="flex flex-col gap-2 text-sm text-ink-soft">
+              <li>Creado · {dateFormat.format(quote.createdAt)}</li>
+              {quote.sentAt && <li>Enviado · {dateFormat.format(quote.sentAt)}</li>}
+              {quote.decidedAt && (quote.status === "ACCEPTED" || quote.status === "REJECTED") && (
+                <li>{quoteStatusLabel(quote.status)} · {dateFormat.format(quote.decidedAt)}</li>
+              )}
+            </ol>
+            {quote.expired && <p className="text-sm font-medium text-danger">La fecha de validez ha pasado.</p>}
 
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Documento</SectionTitle>
-        <QuoteActions
-          quoteId={quote.id}
-          clientEmail={quote.clientEmail}
-          disabled={!editable}
-        />
-      </section>
+            <div className="flex flex-wrap gap-2">
+              {quote.status === "DRAFT" ? (
+                <form action={setQuoteStatus}>
+                  <input type="hidden" name="quoteId" value={quote.id} />
+                  <input type="hidden" name="status" value="SENT" />
+                  <button type="submit" className={buttonClass({ variant: "secondary", size: "sm" })}>
+                    Marcar enviado
+                  </button>
+                </form>
+              ) : null}
 
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Estado</SectionTitle>
+              {quote.status === "DRAFT" || quote.status === "SENT" ? (
+                <>
+                  <form action={setQuoteStatus}>
+                    <input type="hidden" name="quoteId" value={quote.id} />
+                    <input type="hidden" name="status" value="ACCEPTED" />
+                    <button type="submit" className={buttonClass({ size: "sm" })}>
+                      Aceptado por el cliente
+                    </button>
+                  </form>
+                  <form action={setQuoteStatus}>
+                    <input type="hidden" name="quoteId" value={quote.id} />
+                    <input type="hidden" name="status" value="REJECTED" />
+                    <button
+                      type="submit"
+                      className={buttonClass({ variant: "secondary", size: "sm" })}
+                    >
+                      Rechazado
+                    </button>
+                  </form>
+                </>
+              ) : null}
+            </div>
 
-        <div className="flex flex-wrap gap-2">
-          {quote.status === "DRAFT" ? (
-            <form action={setQuoteStatus}>
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <input type="hidden" name="status" value="SENT" />
-              <button type="submit" className={buttonClass({ variant: "secondary", size: "sm" })}>
-                Marcar enviado
-              </button>
-            </form>
-          ) : null}
-
-          {quote.status === "DRAFT" || quote.status === "SENT" ? (
-            <>
-              <form action={setQuoteStatus}>
-                <input type="hidden" name="quoteId" value={quote.id} />
-                <input type="hidden" name="status" value="ACCEPTED" />
-                <button type="submit" className={buttonClass({ size: "sm" })}>
-                  Aceptado por el cliente
-                </button>
-              </form>
-              <form action={setQuoteStatus}>
-                <input type="hidden" name="quoteId" value={quote.id} />
-                <input type="hidden" name="status" value="REJECTED" />
-                <button
-                  type="submit"
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
+            {quote.convertedWorkOrderId ? (
+              <p className="rounded-control bg-accent-soft p-3 text-sm text-accent-ink">
+                Convertido en parte.{" "}
+                <Link
+                  href={`/partes/${quote.convertedWorkOrderId}`}
+                  className="font-medium text-brand underline underline-offset-4"
                 >
-                  Rechazado
+                  Abrir el parte
+                </Link>
+              </p>
+            ) : quote.status === "ACCEPTED" ? (
+              <form action={convertQuoteToWorkOrder}>
+                <input type="hidden" name="quoteId" value={quote.id} />
+                <button type="submit" className={buttonClass({ size: "lg", className: "w-full" })}>
+                  Convertir en parte de trabajo
                 </button>
               </form>
-            </>
-          ) : null}
-        </div>
-
-        {quote.convertedWorkOrderId ? (
-          <p className="text-sm text-ink-soft">
-            Convertido en parte.{" "}
-            <Link
-              href={`/partes/${quote.convertedWorkOrderId}`}
-              className="font-medium text-brand underline underline-offset-4"
-            >
-              Abrir el parte
-            </Link>
-          </p>
-        ) : quote.status === "ACCEPTED" ? (
-          <form action={convertQuoteToWorkOrder}>
-            <input type="hidden" name="quoteId" value={quote.id} />
-            <button type="submit" className={buttonClass({ size: "lg", className: "w-full" })}>
-              Convertir en parte de trabajo
-            </button>
-          </form>
-        ) : (
-          <p className="text-xs text-ink-soft">
-            Cuando el cliente lo acepte, se convierte en parte con las mismas
-            líneas.
-          </p>
-        )}
-      </section>
-
-      <Link
-        href="/presupuestos"
-        className="text-sm font-medium text-brand underline underline-offset-4"
-      >
-        Volver a presupuestos
-      </Link>
-    </>
+            ) : (
+              editable && <p className="text-xs text-ink-soft">Cuando lo acepten, podrás crear un parte con estos conceptos.</p>
+            )}
+          </Card>
+        </aside>
+      </div>
+    </div>
   );
 }

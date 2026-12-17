@@ -91,71 +91,102 @@ export default async function WorkOrderPage({
 
   return (
     <>
-      <header className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
-            {workOrder.title}
-          </h1>
-          <StatusBadge tone={TONE[workOrder.status]}>
-            {workOrderStatusLabel(workOrder.status)}
-          </StatusBadge>
+      <header className="flex flex-col gap-3 rounded-card bg-brand p-5 text-paper shadow-card">
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/partes" className="tap inline-flex items-center text-sm font-semibold text-accent-light">← Partes</Link>
+          <span className="inline-flex rounded-md bg-surface">
+            <StatusBadge tone={TONE[workOrder.status]}>
+              {workOrderStatusLabel(workOrder.status)}
+            </StatusBadge>
+          </span>
         </div>
-        <p className="text-sm text-ink-soft">
+        <h1 className="font-display text-3xl leading-tight font-semibold wrap-anywhere">
+          {workOrder.title}
+        </h1>
+        <p className="text-sm wrap-anywhere text-paper/90">
           {workOrder.clientName}
-          {workOrder.projectName ? ` · ${workOrder.projectName}` : ""}
+          {workOrder.projectName && (
+            <> · {isOffice && workOrder.projectId ? (
+              <Link className="font-medium text-accent-light underline underline-offset-4" href={`/clientes/${workOrder.clientId}/obras/${workOrder.projectId}`}>
+                {workOrder.projectName}
+              </Link>
+            ) : workOrder.projectName}</>
+          )}
         </p>
+        {workOrder.clientAddress && <p className="text-sm wrap-anywhere">{workOrder.clientAddress}</p>}
+        {workOrder.status !== "CANCELLED" && (
+          <div className="rounded-control bg-surface px-3 py-2">
+            <StatusTrail status={workOrder.status} />
+          </div>
+        )}
       </header>
 
-      <Card className="flex flex-col gap-3 px-4 py-4">
-        <StatusTrail status={workOrder.status} />
-      </Card>
-
-      <Card className="flex flex-col divide-y divide-line text-sm">
-        {[
-          { label: "Dirección", value: workOrder.clientAddress },
-          { label: "Asignado a", value: workOrder.assigneeName ?? "sin asignar" },
-          { label: "Plantilla", value: workOrder.templateName ?? "sin plantilla" },
-          { label: "Creado", value: dateFormat.format(workOrder.createdAt) },
-          workOrder.completedAt
-            ? {
-                label: "Completado",
-                value: dateFormat.format(workOrder.completedAt),
-              }
-            : null,
-          startCoords ? { label: "GPS inicio", value: startCoords } : null,
-          endCoords ? { label: "GPS fin", value: endCoords } : null,
-        ]
-          .filter((row): row is { label: string; value: string } => row !== null)
-          .map((row) => (
-            <div
-              key={row.label}
-              className="flex items-baseline justify-between gap-4 px-4 py-2 first:pt-3 last:pb-3"
-            >
-              <span className="text-ink-soft">{row.label}</span>
-              <span className="tabular text-right text-ink">{row.value}</span>
-            </div>
-          ))}
-      </Card>
-
-      {isClosed ? (
-        <Card className="px-4 py-3 text-sm text-ink-soft">
-          {workOrder.status === "CANCELLED"
-            ? "Este parte está cancelado y no se puede modificar."
-            : "Este parte está cerrado. Ya no se puede modificar."}
-        </Card>
-      ) : (
-        <WorkOrderStatusButtons
-          workOrderId={workOrder.id}
-          status={workOrder.status}
-          canCancel={isOffice}
-          withLocation
-        />
+      {isClosed && (
+        <p role="status" className="rounded-card bg-surface p-4 font-semibold text-ink">
+          {workOrder.status === "COMPLETED"
+            ? <span className="text-accent-ink">✓ Trabajo completado. El parte está cerrado.</span>
+            : <span className="text-danger">Parte cancelado. Solo lectura.</span>}
+        </p>
       )}
+
+      {workOrder.status === "COMPLETED" && (
+        <section className="flex flex-col gap-3">
+          <SectionTitle>Albarán</SectionTitle>
+          <PdfActions
+            workOrderId={workOrder.id}
+            title={workOrder.title}
+            clientEmail={workOrder.clientEmail}
+          />
+        </section>
+      )}
+
+      <nav aria-label="Secciones del parte" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ["campos", "Campos", workOrder.fields.length],
+          ["materiales", "Materiales", lines.length],
+          ["fotos", "Fotos", photos.length],
+          ...(!isClosed ? [["firmas", "Firmas", Number(hasClientSignature) + Number(hasTechnicianSignature)]] : []),
+        ].map(([id, label, count]) => (
+          <a key={id} href={`#${id}`} className="tap flex items-center justify-between gap-1 rounded-control border border-line bg-surface px-2 py-2 text-sm font-semibold text-brand hover:bg-brand-soft">
+            {label}<span className="tabular rounded-md bg-accent-soft px-1.5 text-xs text-accent-ink">{count}</span>
+          </a>
+        ))}
+      </nav>
+
+      <details>
+        <summary className="tap cursor-pointer py-3 text-sm font-semibold text-brand">Datos del parte y ubicación</summary>
+        <Card className="flex flex-col divide-y divide-line text-sm">
+          {[
+            { label: "Dirección", value: workOrder.clientAddress },
+            { label: "Asignado a", value: workOrder.assigneeName ?? "sin asignar" },
+            { label: "Plantilla", value: workOrder.templateName ?? "sin plantilla" },
+            { label: "Creado", value: dateFormat.format(workOrder.createdAt) },
+            workOrder.completedAt
+              ? {
+                  label: "Completado",
+                  value: dateFormat.format(workOrder.completedAt),
+                }
+              : null,
+            startCoords ? { label: "GPS inicio", value: startCoords } : null,
+            endCoords ? { label: "GPS fin", value: endCoords } : null,
+          ]
+            .filter((row): row is { label: string; value: string } => row !== null)
+            .map((row) => (
+              <div
+                key={row.label}
+                className="flex items-baseline justify-between gap-4 px-4 py-2 first:pt-3 last:pb-3"
+              >
+                <span className="text-ink-soft">{row.label}</span>
+                <span className="tabular text-right wrap-anywhere text-ink">{row.value}</span>
+              </div>
+            ))}
+        </Card>
+      </details>
 
       {isOffice && workOrder.status !== "COMPLETED" && workOrder.status !== "CANCELLED" ? (
         <form action={assignWorkOrder} className="flex items-end gap-2">
           <input type="hidden" name="workOrderId" value={workOrder.id} />
-          <label className="flex flex-1 flex-col gap-1 text-sm font-medium text-ink">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium text-ink">
             Técnico asignado
             <select
               name="userId"
@@ -179,7 +210,7 @@ export default async function WorkOrderPage({
         </form>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section id="campos" className="scroll-mt-36 flex flex-col gap-3">
         <SectionTitle>Campos del parte</SectionTitle>
         <Card className="px-4 py-4">
           <WorkOrderFields
@@ -191,7 +222,7 @@ export default async function WorkOrderPage({
         </Card>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="materiales" className="scroll-mt-36 flex flex-col gap-3">
         <SectionTitle
           action={
             lines.length > 0 ? (
@@ -212,7 +243,7 @@ export default async function WorkOrderPage({
         </Card>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="fotos" className="scroll-mt-36 flex flex-col gap-3">
         <SectionTitle
           action={
             photos.length > 0 ? (
@@ -226,6 +257,7 @@ export default async function WorkOrderPage({
         <AttachmentGallery
           workOrderId={workOrder.id}
           attachments={photos}
+          readOnly={isClosed}
         />
 
         {isClosed ? null : (
@@ -234,7 +266,7 @@ export default async function WorkOrderPage({
       </section>
 
       {isClosed ? null : (
-        <section className="flex flex-col gap-3">
+        <section id="firmas" className="scroll-mt-36 flex flex-col gap-3">
           <SectionTitle>Firmas</SectionTitle>
 
           {hasClientSignature ? (
@@ -273,30 +305,22 @@ export default async function WorkOrderPage({
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Albarán</SectionTitle>
-
-        {workOrder.status === "COMPLETED" ? (
-          <>
-            <PdfActions
-              workOrderId={workOrder.id}
-              title={workOrder.title}
-              clientEmail={workOrder.clientEmail}
-            />
-          </>
-        ) : (
-          <p className="text-sm text-ink-soft">
-            El albarán se puede descargar cuando el parte esté completado.
-          </p>
-        )}
-      </section>
-
       <Link
         href="/partes"
         className="text-sm font-medium text-brand underline underline-offset-4"
       >
         Volver a partes
       </Link>
+
+      {!isClosed && (
+        <WorkOrderStatusButtons
+          key={workOrder.status}
+          workOrderId={workOrder.id}
+          status={workOrder.status}
+          canCancel={isOffice}
+          withLocation
+        />
+      )}
     </>
   );
 }

@@ -14,11 +14,19 @@ type Option = { id: string; name: string };
 
 export function WorkOrderForm({
   clients,
+  initialClientId,
+  initialProjectId,
+  initialAssigneeId,
+  initialTemplateId,
   projects,
   templates,
   users,
 }: {
   clients: Option[];
+  initialClientId?: string;
+  initialProjectId?: string;
+  initialAssigneeId?: string;
+  initialTemplateId?: string;
   projects: { id: string; name: string; clientId: string }[];
   templates: Option[];
   users: { id: string; name: string; role: string }[];
@@ -27,7 +35,9 @@ export function WorkOrderForm({
     createWorkOrder,
     null as CreateWorkOrderState,
   );
-  const [clientId, setClientId] = useState("");
+  const [clientId, setClientId] = useState(
+    clients.find((client) => client.id === initialClientId)?.id ?? "",
+  );
 
   const availableProjects = clientId
     ? projects.filter((project) => project.clientId === clientId)
@@ -76,8 +86,13 @@ export function WorkOrderForm({
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
         Obra (opcional)
         <select
+          key={clientId}
           name="projectId"
-          defaultValue=""
+          defaultValue={
+            clientId === initialClientId
+              ? availableProjects.find((project) => project.id === initialProjectId)?.id ?? ""
+              : ""
+          }
           disabled={availableProjects.length === 0}
           className={fieldClass}
         >
@@ -96,7 +111,11 @@ export function WorkOrderForm({
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
         Plantilla
-        <select name="templateId" defaultValue="" className={fieldClass}>
+        <select
+          name="templateId"
+          defaultValue={templates.find((template) => template.id === initialTemplateId)?.id ?? ""}
+          className={fieldClass}
+        >
           <option value="">Sin plantilla</option>
           {templates.map((template) => (
             <option key={template.id} value={template.id}>
@@ -111,7 +130,11 @@ export function WorkOrderForm({
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
         Asignar a
-        <select name="assignedToId" defaultValue="" className={fieldClass}>
+        <select
+          name="assignedToId"
+          defaultValue={users.find((user) => user.id === initialAssigneeId)?.id ?? ""}
+          className={fieldClass}
+        >
           <option value="">Sin asignar</option>
           {users.map((user) => (
             <option key={user.id} value={user.id}>

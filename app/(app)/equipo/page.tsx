@@ -3,16 +3,15 @@ import Link from "next/link";
 import { headers } from "next/headers";
 
 import { InviteForm } from "@/components/invitations/invite-form";
-import { buttonClass, Card, SectionTitle, Stat } from "@/components/ui/primitives";
+import { buttonClass, Card, SectionTitle, Stat, StatusBadge } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
-import { getPrisma } from "@/lib/db";
+import { ClientAvatar as Avatar } from "@/components/clients/client-avatar";
+import { ContactActions, Skills } from "@/components/team/member-contact";
 import { roleLabel } from "@/lib/domain/roles";
-import { tenantScope } from "@/lib/domain/tenant";
 import { Role } from "@/lib/generated/prisma/client";
 import { revokeInvitation } from "@/lib/invitations/actions";
 import { listPendingInvitations } from "@/lib/invitations/queries";
-import { assignWorkOrder, updateUserContact } from "@/lib/team/actions";
-import { telLink, whatsappLink } from "@/lib/domain/phone";
+import { assignWorkOrder } from "@/lib/team/actions";
 import { getTeamBoard } from "@/lib/team/queries";
 import { formatClock, formatDuration } from "@/lib/time-tracking/format";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
@@ -34,18 +33,11 @@ export default async function TeamPage() {
   const isAdmin = user.role === Role.ADMIN;
 
   const now = new Date();
-  const [board, users, pending] = await Promise.all([
+  const [board, pending] = await Promise.all([
     getTeamBoard(company.id, now),
-    getPrisma().user.findMany({
-      where: tenantScope(company.id),
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, email: true, role: true, active: true },
-    }),
     isAdmin ? listPendingInvitations(company.id) : Promise.resolve([]),
   ]);
 
-  const emailById = new Map(users.map((member) => [member.id, member.email]));
-  const activeById = new Map(users.map((member) => [member.id, member.active]));
   const technicians = board.members.map((member) => ({
     id: member.id,
     name: member.name,
@@ -69,267 +61,168 @@ export default async function TeamPage() {
   const origin = configuredOrigin || requestOrigin;
 
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl leading-tight font-semibold text-ink">
-          Equipo
-        </h1>
-        <p className="text-sm text-ink-soft">
-          Quién trabaja, en qué y cuánto lleva esta semana.
-        </p>
+    <div className="@container flex flex-col gap-5 wrap-anywhere">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl leading-tight font-bold text-brand @xl:text-4xl">Equipo</h1>
+          <p className="mt-1 text-sm text-ink-soft">Jornadas, especialidades y reparto de trabajo</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {board.unassigned.length > 0 && (
+            <a href="#asignar" className={buttonClass({ variant: "secondary", size: "sm" })}>Repartir trabajo</a>
+          )}
+          {isAdmin && <a href="#invitar" className={buttonClass({ size: "sm" })}>+ Invitar</a>}
+        </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Personas" value={board.summary.activePeople} />
-        <Stat
-          label="Abiertos"
-          value={board.summary.openWorkOrders}
-          tone="active"
-        />
-        <Stat
-          label="Sin asignar"
-          value={board.summary.unassignedCount}
-          tone={board.summary.unassignedCount > 0 ? "danger" : "neutral"}
-        />
-        <Stat
-          label="Horas"
-          value={formatDuration(board.summary.hoursThisWeekMs)}
-          hint="esta semana"
-          tone="done"
-        />
+      <section aria-label="Resumen del equipo" className="grid grid-cols-2 gap-3 @3xl:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
+        <div className="flex flex-col justify-center gap-1 rounded-card bg-brand p-3 text-paper shadow-card @xl:p-panel">
+          <h2 className="text-sm">Con jornada abierta</h2>
+          <p className="tabular text-2xl font-semibold">{board.summary.clockedIn} de {board.summary.activePeople}</p>
+          <p className="text-xs">Personas activas</p>
+        </div>
+        <Stat label="Partes abiertos" value={board.summary.openWorkOrders} />
+        <Stat label="Sin asignar" value={board.summary.unassignedCount} tone={board.summary.unassignedCount ? "danger" : "neutral"} />
+        <Card className="flex flex-col justify-center gap-1 p-3 @xl:p-panel">
+          <h2 className="text-sm text-ink-soft">Horas fichadas</h2>
+          <strong className="tabular text-xl text-brand @xl:text-2xl">{formatDuration(board.summary.hoursThisWeekMs)}</strong>
+          <p className="text-xs text-ink-soft">Esta semana</p>
+        </Card>
       </section>
 
-      {board.unassigned.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <SectionTitle>Sin asignar</SectionTitle>
-          <ul className="flex flex-col gap-2">
-            {board.unassigned.map((workOrder) => (
-              <li key={workOrder.id}>
-                <Card className="flex flex-col gap-2 px-4 py-3">
-                  <Link href={`/partes/${workOrder.id}`} className="flex flex-col">
-                    <span className="font-medium text-ink">{workOrder.title}</span>
-                    <span className="text-xs text-ink-soft">
-                      {workOrder.clientName} · creado el{" "}
-                      {dateFormat.format(workOrder.createdAt)}
-                    </span>
+      <div className="grid grid-cols-1 items-start gap-5 @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section className="min-w-0">
+          <SectionTitle>Personas ({board.members.length})</SectionTitle>
+          <ul className="mt-3 grid grid-cols-1 gap-3">
+            {board.members.map((member) => (
+              <li key={member.id}>
+                <Card className="flex flex-col gap-3 p-panel">
+                  <Link href={`/equipo/${member.id}`} className="group flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar name={member.name} />
+                      <div>
+                        <h3 className="font-display text-xl font-semibold text-brand group-hover:underline">{member.name}</h3>
+                        <p className="text-sm text-ink-soft">{roleLabel(member.role)}</p>
+                      </div>
+                    </div>
+                    <StatusBadge tone={member.clockedInSince ? "done" : "neutral"}>
+                      {member.clockedInSince ? "Desde las " + formatClock(member.clockedInSince) : "Sin fichar"}
+                    </StatusBadge>
                   </Link>
-
-                  <form action={assignWorkOrder} className="flex gap-2">
-                    <input type="hidden" name="workOrderId" value={workOrder.id} />
-                    <select
-                      name="userId"
-                      required
-                      defaultValue=""
-                      aria-label={`Asignar ${workOrder.title}`}
-                      className="tap min-w-0 flex-1 rounded-control border border-line bg-surface px-2 py-1.5 text-sm text-ink"
-                    >
-                      <option value="" disabled>
-                        Elegir técnico
-                      </option>
-                      {technicians.map((technician) => (
-                        <option key={technician.id} value={technician.id}>
-                          {technician.name}
-                        </option>
+                  {member.skills.length > 0 && <Skills skills={member.skills} />}
+                  <div className="tabular flex flex-wrap gap-x-4 gap-y-1 rounded-control bg-paper px-3 py-2 text-sm text-ink-soft">
+                    <span><b className="text-brand">{member.openCount}</b> {member.openCount === 1 ? "abierto" : "abiertos"}</span>
+                    <span><b className="text-brand">{member.completedThisWeek}</b> {member.completedThisWeek === 1 ? "cierre" : "cierres"} esta semana</span>
+                    <span><b className="text-brand">{formatDuration(member.hoursThisWeekMs)}</b> esta semana</span>
+                  </div>
+                  {member.openCount ? (
+                    <ul className="divide-y divide-line">
+                      {member.openWorkOrders.map((order) => (
+                        <li key={order.id}>
+                          <Link href={`/partes/${order.id}`} className="tap flex flex-wrap items-center justify-between gap-1 text-sm font-medium hover:underline">
+                            {order.title}
+                            <span className="text-xs text-ink-soft">{workOrderStatusLabel(order.status)}</span>
+                          </Link>
+                        </li>
                       ))}
-                    </select>
-                    <button
-                      type="submit"
-                      className={buttonClass({ variant: "secondary", size: "sm" })}
-                    >
-                      Asignar
-                    </button>
-                  </form>
+                    </ul>
+                  ) : <p className="text-sm text-ink-soft">Sin partes abiertos.</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                    <Link href={`/equipo/${member.id}`} className="tap inline-flex items-center text-sm font-semibold text-brand hover:underline">
+                      Ver ficha profesional →
+                    </Link>
+                    <ContactActions member={member} />
+                  </div>
                 </Card>
               </li>
             ))}
           </ul>
         </section>
-      ) : null}
 
-      <section className="flex flex-col gap-2">
-        <SectionTitle>Carga por persona</SectionTitle>
+        <aside className="grid min-w-0 grid-cols-1 gap-4">
+          <section id="asignar" className="scroll-mt-28 rounded-card border border-line bg-surface p-panel shadow-card">
+            <SectionTitle>Sin asignar ({board.unassigned.length})</SectionTitle>
+            {!board.unassigned.length && <p className="mt-3 text-sm text-ink-soft">Todos los partes abiertos tienen responsable.</p>}
+            <ul className="mt-2 divide-y divide-line">
+              {board.unassigned.map((workOrder) => (
+                <li key={workOrder.id}>
+                  <div className="flex flex-col gap-3 py-3">
+                    <Link href={`/partes/${workOrder.id}`} className="flex flex-col">
+                      <span className="font-semibold text-brand hover:underline">{workOrder.title}</span>
+                      <span className="text-xs text-ink-soft">
+                        {workOrder.clientName} · {workOrderStatusLabel(workOrder.status)} ·{" "}
+                        {dateFormat.format(workOrder.createdAt)}
+                      </span>
+                    </Link>
 
-        <ul className="flex flex-col gap-2">
-          {board.members.map((member) => (
-            <li key={member.id}>
-              <Card className="flex flex-col gap-2 px-4 py-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col">
-                    <span className="font-medium text-ink">
-                      {member.name}
-                      {activeById.get(member.id) === false ? (
-                        <span className="ml-2 rounded bg-line/50 px-1.5 py-0.5 text-xs font-normal text-ink-soft">
-                          inactivo
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="truncate text-xs text-ink-soft">
-                      {roleLabel(member.role)}
-                      {emailById.get(member.id)
-                        ? ` · ${emailById.get(member.id)}`
-                        : ""}
-                    </span>
-                  </div>
-
-                  <span
-                    className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${
-                      member.clockedInSince
-                        ? "bg-brand-soft text-brand"
-                        : "bg-line/60 text-ink-soft"
-                    }`}
-                  >
-                    {member.clockedInSince
-                      ? `Fichado desde ${formatClock(member.clockedInSince)}`
-                      : "Sin fichar"}
-                  </span>
-                </div>
-
-                {member.phone || emailById.get(member.id) ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {whatsappLink(member.phone) ? (
-                      <a
-                        href={whatsappLink(member.phone) ?? "#"}
-                        target="_blank"
-                        rel="noreferrer"
+                    <form action={assignWorkOrder} className="flex flex-wrap gap-2">
+                      <input type="hidden" name="workOrderId" value={workOrder.id} />
+                      <select
+                        name="userId"
+                        required
+                        defaultValue=""
+                        aria-label={`Asignar ${workOrder.title}`}
+                        className="tap min-w-0 flex-[1_1_9rem] rounded-control border border-line bg-surface px-2 py-1.5 text-sm text-ink"
+                      >
+                        <option value="" disabled>
+                          Elegir responsable
+                        </option>
+                        {technicians.map((technician) => (
+                          <option key={technician.id} value={technician.id}>
+                            {technician.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="submit"
                         className={buttonClass({ variant: "secondary", size: "sm" })}
                       >
-                        WhatsApp
-                      </a>
-                    ) : null}
-                    {telLink(member.phone) ? (
-                      <a
-                        href={telLink(member.phone) ?? "#"}
-                        className={buttonClass({ variant: "secondary", size: "sm" })}
-                      >
-                        Llamar
-                      </a>
-                    ) : null}
-                    {emailById.get(member.id) ? (
-                      <a
-                        href={`mailto:${emailById.get(member.id)}`}
-                        className={buttonClass({ variant: "ghost", size: "sm" })}
-                      >
-                        Email
-                      </a>
-                    ) : null}
-                    {member.phone ? (
-                      <span className="tabular self-center text-xs text-ink-soft">
-                        {member.phone}
-                      </span>
-                    ) : null}
+                        Asignar
+                      </button>
+                    </form>
                   </div>
-                ) : null}
-
-                <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-                  <span>
-                    {member.openCount} {member.openCount === 1 ? "abierto" : "abiertos"}
-                  </span>
-                  <span>{member.completedThisWeek} esta semana</span>
-                  <span>{formatDuration(member.hoursThisWeekMs)} fichadas</span>
-                </div>
-
-                {member.openWorkOrders.length > 0 ? (
-                  <ul className="flex flex-col gap-0.5">
-                    {member.openWorkOrders.map((workOrder) => (
-                      <li key={workOrder.id}>
-                        <Link
-                          href={`/partes/${workOrder.id}`}
-                          className="flex items-baseline justify-between gap-2 text-sm text-ink hover:underline"
-                        >
-                          <span className="truncate">{workOrder.title}</span>
-                          <span className="shrink-0 text-xs text-ink-soft">
-                            {workOrderStatusLabel(workOrder.status)}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-ink-soft">Sin trabajo asignado.</p>
-                )}
-
-                {member.skills.length > 0 ? (
-                  <span className="flex flex-wrap gap-1">
-                    {member.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded bg-brand-soft/60 px-1.5 py-0.5 text-[11px] text-brand"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
-
-                <form action={updateUserContact} className="flex flex-col gap-1.5">
-                  <input type="hidden" name="userId" value={member.id} />
-                  <div className="flex gap-2">
-                    <input
-                      name="phone"
-                      type="tel"
-                      defaultValue={member.phone ?? ""}
-                      placeholder="Teléfono"
-                      aria-label={`Teléfono de ${member.name}`}
-                      maxLength={40}
-                      className="tap w-36 rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink"
-                    />
-                    <input
-                      name="skills"
-                      defaultValue={member.skills.join(", ")}
-                      placeholder="Especialidades: fontanería, electricidad"
-                      aria-label={`Especialidades de ${member.name}`}
-                      className="tap min-w-0 flex-1 rounded-control border border-line bg-surface px-2 py-1.5 text-xs text-ink"
-                    />
-                    <button
-                      type="submit"
-                      className={buttonClass({ variant: "ghost", size: "sm" })}
-                    >
-                      Guardar
-                    </button>
-                  </div>
-                </form>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {isAdmin ? (
-        <section className="flex flex-col gap-3">
-          <SectionTitle>Invitar a alguien</SectionTitle>
-          <InviteForm roleOptions={roleOptions} origin={origin} />
-
-          {pending.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
-              {pending.map((invitation) => (
-                <li
-                  key={invitation.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium text-ink">
-                      {invitation.email}
-                    </span>
-                    <span className="text-xs text-ink-soft">
-                      {roleLabel(invitation.role)} · caduca el{" "}
-                      {dateFormat.format(invitation.expiresAt)}
-                    </span>
-                  </div>
-                  <form action={revokeInvitation}>
-                    <input type="hidden" name="id" value={invitation.id} />
-                    <button
-                      type="submit"
-                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-line/50"
-                    >
-                      Revocar
-                    </button>
-                  </form>
                 </li>
               ))}
             </ul>
+          </section>
+          {isAdmin ? (
+            <section id="invitar" className="flex min-w-0 scroll-mt-28 flex-col gap-3 rounded-card border border-line bg-surface p-panel shadow-card">
+              <SectionTitle>Invitar a alguien</SectionTitle>
+              <InviteForm roleOptions={roleOptions} origin={origin} />
+
+              {pending.length > 0 ? (
+                <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
+                  {pending.map((invitation) => (
+                    <li
+                      key={invitation.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+                    >
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-sm font-medium text-ink">
+                          {invitation.email}
+                        </span>
+                        <span className="text-xs text-ink-soft">
+                          {roleLabel(invitation.role)} · caduca el{" "}
+                          {dateFormat.format(invitation.expiresAt)}
+                        </span>
+                      </div>
+                      <form action={revokeInvitation}>
+                        <input type="hidden" name="id" value={invitation.id} />
+                        <button
+                          type="submit"
+                          className="tap rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-line/50"
+                        >
+                          Revocar
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
           ) : null}
-        </section>
-      ) : null}
-    </>
+        </aside>
+      </div>
+    </div>
   );
 }

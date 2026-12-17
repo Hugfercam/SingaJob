@@ -1,13 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
+import { AccessNotice, BetaField } from "@/components/auth/access-feedback";
 
 import { login, type AuthState } from "@/lib/auth/actions";
 import { buttonClass, controlClass } from "@/components/ui/primitives";
 
 const initialState: AuthState = null;
-
-const fieldClass = controlClass;
 
 export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) {
   const [state, formAction, pending] = useActionState(login, initialState);
@@ -19,16 +19,11 @@ export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
-        >
-          {state.error}
-        </p>
+        <AccessNotice>{state.error}</AccessNotice>
       ) : null}
 
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Email
+        Correo electrónico
         <input
           name="email"
           type="email"
@@ -36,40 +31,26 @@ export function LoginForm({ betaRequired = false }: { betaRequired?: boolean }) 
           inputMode="email"
           required
           defaultValue={state?.values?.email ?? ""}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Contraseña
+      <div className="flex flex-col gap-1 text-sm font-medium text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <label htmlFor="password">Contraseña</label>
+          <Link href="/recuperar" className="py-1 text-brand underline underline-offset-4 hover:text-accent-ink">¿La has olvidado?</Link>
+        </div>
         <input
+          id="password"
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
+      </div>
 
-      {showCode ? (
-        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-          Código de acceso
-          <input
-            id="betaCode"
-            name="betaCode"
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="SIGNA-XXXX-XXXX"
-            className={`${controlClass} font-mono tracking-wider uppercase`}
-          />
-          <span className="text-xs font-normal text-ink-soft">
-            Beta cerrada: es el código que te dimos al darte de alta.
-          </span>
-        </label>
-      ) : null}
+      {showCode ? <BetaField /> : null}
 
       <button
         type="submit"

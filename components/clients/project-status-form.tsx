@@ -33,8 +33,8 @@ export function ProjectStatusForm({
             aria-current={isCurrent ? "true" : undefined}
             className={
               isCurrent
-                ? "rounded-control border border-brand bg-brand px-2.5 py-1 text-xs font-medium text-paper"
-                : "rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-line/50"
+                ? "tap rounded-control border border-brand bg-brand px-2.5 py-1 text-xs font-medium text-paper"
+                : "tap rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-line/50"
             }
           >
             {projectStatusLabel(value)}

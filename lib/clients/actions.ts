@@ -442,4 +442,5 @@ export async function updateProjectStatus(formData: FormData): Promise<void> {
   });
 
   revalidatePath(`/clientes/${project.clientId}`);
+  revalidatePath(`/clientes/${project.clientId}/obras/${projectId}`);
 }

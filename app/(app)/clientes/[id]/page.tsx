@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ClientNoteForm } from "@/components/clients/client-note-form";
+import { ClientAvatar } from "@/components/clients/client-avatar";
+import { ClientHistory } from "@/components/clients/client-history";
+import { BuildingIcon, ClipIcon, ClockIcon, CheckCircleIcon } from "@/components/ui/icons";
+import { clientHistory } from "@/lib/clients/history";
+import { telLink } from "@/lib/domain/phone";
+import { listQuotes } from "@/lib/quotes/queries";
+import { quoteStatusLabel, quoteStatusTone } from "@/lib/quotes/domain";
 import { ProjectForm } from "@/components/clients/project-form";
 import { ProjectStatusForm } from "@/components/clients/project-status-form";
 import { buttonClass, Card, SectionTitle, StatusBadge } from "@/components/ui/primitives";
@@ -12,14 +18,13 @@ import {
   CLIENT_STATUSES,
   clientStatusLabel,
   clientTypeLabel,
-  daysSince,
-  followUpLabel,
-  noteKindLabel,
+  attentionReason,
+  clientStatusTone,
   whatsappLink,
 } from "@/lib/clients/domain";
 import { getClientDetail } from "@/lib/clients/queries";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
-import { Role, type ClientStatus, type WorkOrderStatus } from "@/lib/generated/prisma/client";
+import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { formatCents } from "@/lib/work-orders/money";
 
 export const metadata: Metadata = {
@@ -35,19 +40,7 @@ const dateFormat = new Intl.DateTimeFormat("es-ES", {
   year: "numeric",
 });
 
-const dateTimeFormat = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const STATUS_TONE: Record<ClientStatus, "neutral" | "active" | "done" | "danger"> = {
-  POTENTIAL: "neutral",
-  ACTIVE: "active",
-  INACTIVE: "neutral",
-  LOST: "danger",
-};
+const followDate = new Intl.DateTimeFormat("es-ES", { dateStyle: "full", timeZone: "Europe/Madrid" });
 
 const WORK_ORDER_TONE: Record<WorkOrderStatus, "neutral" | "active" | "done" | "danger"> = {
   PENDING: "neutral",
@@ -63,235 +56,173 @@ export default async function ClientDetailPage({
 }) {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
   const { id } = await params;
-  const client = await getClientDetail(company.id, id);
+  const [client, quotes] = await Promise.all([
+    getClientDetail(company.id, id),
+    listQuotes(company.id, undefined, id),
+  ]);
 
   if (!client) {
     notFound();
   }
 
   const now = new Date();
-  const warning = followUpLabel(client, now);
-  const days = daysSince(client.lastContactAt, now);
-  const wa = whatsappLink(client.contactPhone ?? client.phone);
+  const warning = attentionReason(client, now);
+  const phone = client.contactPhone || client.phone;
+  const tel = telLink(phone);
+  const wa = whatsappLink(phone);
+  const edit = `/clientes/${client.id}/editar`;
+  const secondary = buttonClass({ variant: "secondary", size: "sm" });
+  const contact = [
+    ["Responsable", client.ownerName],
+    ["Interlocutor", [client.contactName, client.contactRole].filter(Boolean).join(" · ")],
+    ["Teléfono de contacto", client.contactPhone, telLink(client.contactPhone)],
+    ["Teléfono", client.phone, telLink(client.phone)],
+    ["Correo", client.email, client.email && "mailto:" + client.email],
+    ["NIF", client.nif],
+    ["Origen", client.source],
+    ["Último contacto", client.lastContactAt ? dateFormat.format(client.lastContactAt) : "Sin registrar"],
+  ];
 
   return (
-    <>
-      <header className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-2xl leading-tight font-semibold text-ink">
-            {client.name}
-          </h1>
-          <StatusBadge tone={STATUS_TONE[client.status]}>
-            {clientStatusLabel(client.status)}
-          </StatusBadge>
+    <div className="@container flex flex-col gap-5 wrap-anywhere">
+      <Link href="/clientes" className="self-start text-sm font-medium text-brand hover:underline">‹ Clientes</Link>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-auto items-center gap-4">
+          <ClientAvatar name={client.name} large />
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl leading-tight font-bold text-brand @xl:text-4xl">{client.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+              <StatusBadge tone={clientStatusTone(client.status)}>{clientStatusLabel(client.status)}</StatusBadge>
+              {clientTypeLabel(client.type)}{client.address && " · " + client.address}
+            </div>
+          </div>
         </div>
-
-        <p className="text-sm text-ink-soft">
-          {clientTypeLabel(client.type)}
-          {client.address ? ` · ${client.address}` : ""}
-        </p>
-
-        {client.tags.length > 0 ? (
-          <span className="flex flex-wrap gap-1">
-            {client.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded bg-line/60 px-1.5 py-0.5 text-[11px] text-ink-soft"
-              >
-                {tag}
-              </span>
-            ))}
-          </span>
-        ) : null}
-
-        {warning ? (
-          <p className="rounded-control bg-warn/10 px-3 py-2 text-sm font-medium text-warn">
-            {warning}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {tel && <a href={tel} className={secondary}>Llamar</a>}
+          {wa && <a href={wa} target="_blank" rel="noreferrer" className={secondary}>WhatsApp</a>}
+          <Link href={`/presupuestos/nuevo?cliente=${client.id}`} className={buttonClass({ size: "sm" })}>
+            + Presupuesto
+          </Link>
+        </div>
       </header>
 
-      <div className="grid grid-cols-3 gap-2">
-        <div className="flex flex-col rounded-card border border-line bg-surface px-3 py-2">
-          <span className="text-[11px] font-semibold tracking-wider text-ink-soft uppercase">
-            Obras
-          </span>
-          <span className="tabular text-2xl font-semibold text-ink">
-            {client.totals.projects}
-          </span>
-        </div>
-        <div className="flex flex-col rounded-card border border-line bg-surface px-3 py-2">
-          <span className="text-[11px] font-semibold tracking-wider text-ink-soft uppercase">
-            Partes
-          </span>
-          <span className="tabular text-2xl font-semibold text-ink">
-            {client.totals.workOrders}
-          </span>
-        </div>
-        <div className="flex flex-col rounded-card border border-brand/20 bg-brand-soft/40 px-3 py-2">
-          <span className="text-[11px] font-semibold tracking-wider text-ink-soft uppercase">
-            Facturado
-          </span>
-          <span className="tabular text-lg font-semibold text-ink">
-            {formatCents(client.totals.revenueCents)}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {client.phone ? (
-          <a
-            href={`tel:${client.phone.replace(/\s+/g, "")}`}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            Llamar
-          </a>
-        ) : null}
-        {client.email ? (
-          <a
-            href={`mailto:${client.email}`}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            Escribir
-          </a>
-        ) : null}
-        {wa ? (
-          <a
-            href={wa}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            WhatsApp
-          </a>
-        ) : null}
-        <Link
-          href={`/clientes/${client.id}/editar`}
-          className={buttonClass({ variant: "ghost", size: "sm" })}
-        >
-          Editar
-        </Link>
-      </div>
-
-      <Card className="flex flex-col divide-y divide-line text-sm">
+      <div className="grid grid-cols-2 gap-3 @xl:grid-cols-[1fr_1fr_1.6fr]">
         {[
-          { label: "Teléfono", value: client.phone },
-          { label: "Email", value: client.email },
-          { label: "NIF", value: client.nif },
-          { label: "Origen", value: client.source },
-          {
-            label: "Contacto",
-            value: client.contactName
-              ? `${client.contactName}${client.contactRole ? ` (${client.contactRole})` : ""}`
-              : null,
-          },
-          { label: "Tel. contacto", value: client.contactPhone },
-          { label: "Responsable", value: client.ownerName },
-          {
-            label: "Último contacto",
-            value:
-              client.lastContactAt === null
-                ? "Nunca"
-                : days === 0
-                  ? "Hoy"
-                  : `Hace ${days} días`,
-          },
-          {
-            label: "Seguimiento",
-            value: client.nextFollowUpAt
-              ? dateFormat.format(client.nextFollowUpAt)
-              : "Sin fecha",
-          },
-        ]
-          .filter((row) => row.value)
-          .map((row) => (
-            <div
-              key={row.label}
-              className="flex items-baseline justify-between gap-4 px-4 py-2 first:pt-3 last:pb-3"
-            >
-              <span className="text-ink-soft">{row.label}</span>
-              <span className="text-right text-ink">{row.value}</span>
+          { label: "Obras", value: client.totals.projects, Icon: BuildingIcon },
+          { label: "Partes", value: client.totals.workOrders, Icon: ClipIcon },
+          { label: "Importe de partes completados", value: formatCents(client.totals.revenueCents), Icon: CheckCircleIcon },
+        ].map(({ label, value, Icon }) => (
+          <Card key={label} className="flex items-center gap-3 px-3 py-3 last:col-span-2 @xl:last:col-span-1 @3xl:px-panel">
+            <Icon className="hidden size-7 shrink-0 text-brand @3xl:block" />
+            <div className="@3xl:border-l @3xl:border-line @3xl:pl-3">
+              <p className="text-sm text-ink-soft">{label}</p>
+              <p className="tabular text-2xl font-semibold text-brand">{value}</p>
             </div>
-          ))}
-      </Card>
+          </Card>
+        ))}
+      </div>
 
-      {client.notes ? (
-        <p className="whitespace-pre-line text-sm text-ink-soft">{client.notes}</p>
-      ) : null}
+      <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
+        <div className="flex min-w-0 flex-col gap-4 @3xl:col-start-2 @3xl:row-start-1">
+          <Link href={edit + "#nextFollowUpAt"} className="flex items-center gap-4 rounded-card bg-brand p-panel text-paper shadow-card hover:bg-brand/95">
+            <ClockIcon className="size-8 shrink-0" />
+            <div className="flex-1 border-l border-paper/30 pl-4">
+              <p className="text-sm">Próximo seguimiento</p>
+              <p className="font-display text-xl font-semibold @xl:text-2xl">
+                {client.nextFollowUpAt ? followDate.format(client.nextFollowUpAt) : "Programar seguimiento"}
+              </p>
+              {warning && <p className="mt-1 text-sm font-medium">{warning.label}</p>}
+            </div>
+            <span aria-hidden="true" className="text-2xl">›</span>
+          </Link>
+          <ClientHistory clientId={client.id} entries={clientHistory(client.notesLog, quotes, client.workOrders)} />
+        </div>
 
-      <form action={setClientStatus} className="flex items-end gap-2">
-        <input type="hidden" name="clientId" value={client.id} />
-        <label className="flex flex-1 flex-col gap-1 text-sm font-medium text-ink">
-          Estado de la relación
-          <select
-            name="status"
-            defaultValue={client.status}
-            className="tap w-full rounded-control border border-line bg-surface px-3 py-2 text-base text-ink"
-          >
-            {CLIENT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {clientStatusLabel(status)}
-              </option>
+        <Card as="section" className="flex min-w-0 flex-col gap-4 p-panel">
+          <SectionTitle action={<Link href={edit} className={secondary}>Editar</Link>}>Contacto</SectionTitle>
+          <dl className="grid gap-3 text-sm">
+            {contact.map(([label, value, href]) => value && (
+              <div key={label}>
+                <dt className="text-xs text-ink-soft">{label}</dt>
+                <dd className="font-medium">
+                  {href ? <a className="text-accent-ink underline" href={href}>{value}</a> : value}
+                </dd>
+              </div>
             ))}
-          </select>
-        </label>
-        <button
-          type="submit"
-          className={buttonClass({ variant: "secondary", className: "shrink-0" })}
-        >
-          Guardar
-        </button>
-      </form>
+          </dl>
+          {client.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 border-t border-line pt-4">
+              {client.tags.map((tag) => <span key={tag} className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-ink">{tag}</span>)}
+            </div>
+          )}
+          {client.notes && <p className="text-sm whitespace-pre-line text-ink-soft">{client.notes}</p>}
+          <form action={setClientStatus} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="clientId" value={client.id} />
+            <label className="flex min-w-28 flex-1 flex-col gap-1 text-sm font-medium text-ink">
+              Estado de la relación
+              <select
+                name="status"
+                defaultValue={client.status}
+                className="tap w-full rounded-control border border-line bg-surface px-3 py-2 text-base text-ink"
+              >
+                {CLIENT_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {clientStatusLabel(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className={buttonClass({ variant: "secondary", className: "shrink-0" })}
+            >
+              Guardar
+            </button>
+          </form>
+        </Card>
+      </div>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>Actividad</SectionTitle>
-        <Card className="px-4 py-4">
-          <ClientNoteForm clientId={client.id} />
-        </Card>
-
-        {client.notesLog.length === 0 ? (
-          <p className="text-sm text-ink-soft">
-            Sin actividad registrada. Anota la primera llamada o visita.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {client.notesLog.map((note) => (
-              <li key={note.id} className="flex gap-3">
-                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand/40" />
-                <div className="flex min-w-0 flex-col gap-0.5 border-l border-line pl-3 pb-2">
-                  <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-                    {noteKindLabel(note.kind)} · {dateTimeFormat.format(note.occurredAt)}
-                  </span>
-                  <span className="whitespace-pre-line text-sm text-ink">
-                    {note.body}
-                  </span>
-                  {note.authorName ? (
-                    <span className="text-xs text-ink-soft">{note.authorName}</span>
-                  ) : null}
+        <SectionTitle>Presupuestos ({quotes.length})</SectionTitle>
+        {quotes.length === 0 && <p className="text-sm text-ink-soft">Sin presupuestos para este cliente.</p>}
+        <ul className="grid gap-2">
+          {quotes.map((quote) => (
+            <li key={quote.id}>
+              <Link href={`/presupuestos/${quote.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card hover:bg-brand-soft/30">
+                <div>
+                  <p className="font-medium text-brand">{quote.title}</p>
+                  <p className="text-xs text-ink-soft">{quote.number} · {dateFormat.format(quote.createdAt)}</p>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="tabular font-semibold">{formatCents(quote.totalCents)}</span>
+                  <StatusBadge tone={quote.expired ? "danger" : quoteStatusTone(quote.status)}>
+                    {quote.expired ? "Caducado" : quoteStatusLabel(quote.status)}
+                  </StatusBadge>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>Obras y partes</SectionTitle>
+        <SectionTitle>Obras ({client.projects.length})</SectionTitle>
 
         {client.projects.length === 0 ? (
           <p className="text-sm text-ink-soft">Este cliente todavía no tiene obras.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="grid gap-3 @3xl:grid-cols-2">
             {client.projects.map((project) => (
               <li key={project.id}>
-                <Card className="flex flex-col gap-2 px-4 py-3">
-                  <span className="flex flex-col">
-                    <span className="font-medium text-ink">{project.name}</span>
+                <Card className="flex h-full flex-col justify-between gap-3 p-panel">
+                  <Link href={`/clientes/${client.id}/obras/${project.id}`} className="group flex flex-col gap-1">
+                    <span className="font-display text-xl font-semibold text-brand group-hover:underline">{project.name}</span>
                     <span className="text-sm text-ink-soft">
                       {project.address ? `${project.address} · ` : ""}
                       desde {dateFormat.format(project.createdAt)}
                     </span>
-                  </span>
+                    <span className="mt-1 text-sm font-medium text-accent-ink">Abrir expediente →</span>
+                  </Link>
                   <ProjectStatusForm projectId={project.id} status={project.status} />
                 </Card>
               </li>
@@ -299,8 +230,12 @@ export default async function ClientDetailPage({
           </ul>
         )}
 
-        <ProjectForm clientId={client.id} />
+        <details className="rounded-card border border-line bg-surface p-panel">
+          <summary className="tap cursor-pointer font-medium text-brand">+ Nueva obra</summary>
+          <ProjectForm clientId={client.id} />
+        </details>
 
+        <SectionTitle>Partes ({client.workOrders.length})</SectionTitle>
         {client.workOrders.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {client.workOrders.map((workOrder) => (
@@ -327,7 +262,7 @@ export default async function ClientDetailPage({
               </li>
             ))}
           </ul>
-        ) : null}
+        ) : <p className="text-sm text-ink-soft">Sin partes registrados.</p>}
       </section>
 
       <Link
@@ -336,6 +271,6 @@ export default async function ClientDetailPage({
       >
         Volver a clientes
       </Link>
-    </>
+    </div>
   );
 }

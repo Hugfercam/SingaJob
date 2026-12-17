@@ -10,6 +10,10 @@ export type QuoteListItem = {
   number: string;
   title: string;
   clientName: string;
+  projectName: string | null;
+  convertedWorkOrderId: string | null;
+  sentAt: Date | null;
+  decidedAt: Date | null;
   status: QuoteStatus;
   validUntil: Date | null;
   totalCents: number;
@@ -21,22 +25,30 @@ export type QuoteListItem = {
 export async function listQuotes(
   companyId: string,
   status?: QuoteStatus,
+  clientId?: string,
+  projectId?: string,
 ): Promise<QuoteListItem[]> {
   const rows = await getPrisma().quote.findMany({
     where: {
       ...tenantScope(companyId),
+      clientId,
+      projectId,
       ...(status ? { status } : {}),
     },
-    orderBy: { createdAt: "desc" },
-    take: 100,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       number: true,
       title: true,
       status: true,
       validUntil: true,
+      taxRate: true,
+      sentAt: true,
+      decidedAt: true,
       createdAt: true,
       client: { select: { name: true } },
+      project: { select: { name: true } },
+      convertedWorkOrderId: true,
       lines: { select: { quantity: true, unitPriceCents: true } },
     },
   });
@@ -46,11 +58,15 @@ export async function listQuotes(
   return rows.map((row) => ({
     id: row.id,
     number: row.number,
+    sentAt: row.sentAt,
+    decidedAt: row.decidedAt,
     title: row.title,
     clientName: row.client.name,
+    projectName: row.project?.name ?? null,
+    convertedWorkOrderId: row.convertedWorkOrderId,
     status: row.status,
     validUntil: row.validUntil,
-    totalCents: quoteTotals(row.lines, 21).totalCents,
+    totalCents: quoteTotals(row.lines, row.taxRate).totalCents,
     expired: isQuoteExpired(row, now),
     createdAt: row.createdAt,
   }));

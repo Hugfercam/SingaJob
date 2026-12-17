@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { AttentionItem } from "@/lib/dashboard/queries";
 
 const ICONS: Record<AttentionItem["kind"], string> = {
-  unassigned: "M12 6v6m0 0v6m0-6h6m-6 0H6",
+  unassigned: "M3 19a6 6 0 0 1 12 0M9 10a3 3 0 1 0 0-6 3 3 0 1 0 0 6M16 10h6m-3-3v6",
   stalled: "M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
-  unsigned: "M4 18c4-5 8 3 12-2M6 6h12",
+  unsigned: "M3 16 15 4l3 3L6 19l-4 1zM10 19q4-6 5-2t6-1",
 };
 
 /**
@@ -18,14 +18,14 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="mt-2 divide-y divide-line">
       {items.map((item) => (
         <li key={item.kind}>
           <Link
             href={item.href}
-            className="tap flex items-start gap-3 rounded-card border border-warn/25 bg-warn/5 px-4 py-3 transition-colors hover:bg-warn/10"
+            className="tap flex items-center gap-3 rounded-control py-3 transition-colors hover:bg-warn/5"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warn">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 shrink-0 text-warn">
               <path
                 d={ICONS[item.kind]}
                 fill="none"
@@ -36,15 +36,12 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
               />
             </svg>
 
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="flex items-center gap-2">
-                <span className="font-medium text-ink">{item.title}</span>
-                <span className="tabular rounded bg-warn px-1.5 py-0.5 text-xs font-semibold text-white">
-                  {item.count}
-                </span>
-              </span>
-              <span className="text-sm text-ink-soft">{item.detail}</span>
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block font-semibold text-ink">{item.title}</span>
+              <span className="text-xs text-ink-soft">{item.detail}</span>
             </span>
+            <strong className="tabular text-lg text-brand">{item.count}</strong>
+            <span aria-hidden="true" className="text-xl text-brand">›</span>
           </Link>
         </li>
       ))}

@@ -5,7 +5,19 @@ import { Role } from "@/lib/generated/prisma/client";
 import { viewerFilter, type WorkOrderViewer } from "@/lib/work-orders/queries";
 
 const STALLED_HOURS = 48;
-const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Solo para oficina. Cuenta personas, incluso si hay más de una entrada abierta. */
+export async function getTeamSummary(companyId: string) {
+  const where = { ...tenantScope(companyId), active: true };
+  const prisma = getPrisma();
+  const [active, clockedIn] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.count({
+      where: { ...where, timeEntries: { some: { ...tenantScope(companyId), endedAt: null } } },
+    }),
+  ]);
+  return { active, clockedIn };
+}
 
 export type AttentionItem = {
   kind: "unassigned" | "stalled" | "unsigned";
@@ -59,7 +71,7 @@ export async function getAttention(
     items.push({
       kind: "unassigned",
       title: "Partes sin asignar",
-      detail: "Nadie los ha cogido todavía.",
+      detail: "Pendientes de asignar a un técnico.",
       count: unassigned,
       href: "/partes?estado=PENDING",
     });
@@ -79,7 +91,7 @@ export async function getAttention(
     items.push({
       kind: "unsigned",
       title: "Completados sin firma",
-      detail: "Sin la firma del cliente no hay prueba del trabajo.",
+      detail: "Falta la firma del cliente.",
       count: unsigned,
       href: "/partes?estado=COMPLETED",
     });
@@ -110,11 +122,12 @@ export async function getWeeklyActivity(
   companyId: string,
   viewer: WorkOrderViewer,
 ): Promise<WeekSummary> {
-  const today = new Date();
-  const currentStart = new Date(today.getTime() - 6 * DAY_MS);
+  const currentStart = new Date();
+  currentStart.setDate(currentStart.getDate() - 6);
   currentStart.setHours(0, 0, 0, 0);
 
-  const previousStart = new Date(currentStart.getTime() - 7 * DAY_MS);
+  const previousStart = new Date(currentStart);
+  previousStart.setDate(previousStart.getDate() - 7);
 
   const rows = await getPrisma().workOrder.findMany({
     where: {
@@ -126,15 +139,20 @@ export async function getWeeklyActivity(
     select: { completedAt: true },
   });
 
-  const labels = ["L", "M", "X", "J", "V", "S", "D"];
+  const labels = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  // Usar el mismo calendario local que los límites de la consulta. La
+  // medianoche local puede pertenecer al día anterior en UTC.
+  const calendarDay = (date: Date) =>
+    new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString().slice(0, 10);
   const days: ActivityDay[] = [];
 
   for (let index = 0; index < 7; index += 1) {
-    const date = new Date(currentStart.getTime() + index * DAY_MS);
+    const date = new Date(currentStart);
+    date.setDate(date.getDate() + index);
 
     days.push({
       label: labels[(date.getDay() + 6) % 7] ?? "",
-      iso: date.toISOString().slice(0, 10),
+      iso: calendarDay(date),
       current: 0,
       previous: 0,
     });
@@ -148,7 +166,7 @@ export async function getWeeklyActivity(
     const time = row.completedAt.getTime();
 
     if (time >= currentStart.getTime()) {
-      const iso = row.completedAt.toISOString().slice(0, 10);
+      const iso = calendarDay(row.completedAt);
       const day = days.find((candidate) => candidate.iso === iso);
       if (day) {
         day.current += 1;
@@ -157,7 +175,9 @@ export async function getWeeklyActivity(
     }
 
     // Mismo día de la semana, siete días antes.
-    const previousIso = new Date(time + 7 * DAY_MS).toISOString().slice(0, 10);
+    const nextWeek = new Date(row.completedAt);
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    const previousIso = calendarDay(nextWeek);
     const day = days.find((candidate) => candidate.iso === previousIso);
     if (day) {
       day.previous += 1;

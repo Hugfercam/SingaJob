@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { newOperationId } from "@/lib/offline/outbox";
 import { submit } from "@/lib/offline/submit";
@@ -54,7 +54,6 @@ export function PhotoUpload({
   disabled: boolean;
 }) {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<
     { status: "idle" | "working" } | { status: "queued" } | { status: "error"; error: string }
   >({ status: "idle" });
@@ -93,10 +92,6 @@ export function PhotoUpload({
     if (result.status === "saved") {
       router.refresh();
     }
-
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
   }
 
   if (disabled) {
@@ -104,7 +99,7 @@ export function PhotoUpload({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-part-pending={state.status === "working"} className="flex flex-col gap-2">
       {state.status === "error" ? (
         <p
           role="alert"
@@ -120,24 +115,25 @@ export function PhotoUpload({
         </p>
       ) : null}
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-        Añadir foto
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={state.status === "working"}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-
-            if (file) {
-              void handleFile(file);
-            }
-          }}
-          className="rounded-lg border border-line px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-white"
-        />
-      </label>
+      <div className="grid grid-cols-2 gap-2">
+        {["Hacer foto", "Galería"].map((label, index) => (
+          <label key={label} className="tap flex cursor-pointer items-center justify-center rounded-control border border-brand bg-surface px-2 py-3 text-sm font-semibold text-brand first:bg-brand first:text-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand has-disabled:opacity-50">
+            {label}
+            <input
+              type="file"
+              accept="image/*"
+              capture={index === 0 ? "environment" : undefined}
+              disabled={state.status === "working"}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void handleFile(file);
+              }}
+              className="sr-only"
+            />
+          </label>
+        ))}
+      </div>
 
       {state.status === "working" ? (
         <p className="text-sm text-ink-soft">Preparando la foto…</p>

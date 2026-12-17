@@ -9,17 +9,15 @@ import {
   buttonClass,
   Card,
   SectionTitle,
-  Stat,
   StatusBadge,
 } from "@/components/ui/primitives";
 import {
-  BuildingIcon,
   CheckCircleIcon,
   ClipIcon,
   ClockIcon,
   UsersIcon,
 } from "@/components/ui/icons";
-import { getAttention, getWeeklyActivity } from "@/lib/dashboard/queries";
+import { getAttention, getTeamSummary, getWeeklyActivity } from "@/lib/dashboard/queries";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
 import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { countWorkOrders, listWorkOrders } from "@/lib/work-orders/queries";
@@ -50,154 +48,149 @@ export default async function HomePage() {
 
   const viewer = { role: user.role, userId: user.id };
 
-  const [counts, companyTotals, recent, attention, activity] = await Promise.all([
+  const [counts, companyTotals, recent, attention, activity, team] = await Promise.all([
     countWorkOrders(company.id, viewer),
-    countClientsAndProjects(company.id),
-    listWorkOrders(company.id, viewer),
+    isOffice ? countClientsAndProjects(company.id) : null,
+    listWorkOrders(company.id, viewer, undefined, "recent"),
     getAttention(company.id, viewer),
     getWeeklyActivity(company.id, viewer),
+    isOffice ? getTeamSummary(company.id) : null,
   ]);
 
-  const top = recent.slice(0, 3);
-  const open = counts.pending + counts.inProgress;
+  const firstSteps = isOffice && recent.length === 0;
+  const needsClient = companyTotals?.clients === 0;
+  const indicators = [
+    { status: "IN_PROGRESS", label: "En curso", value: counts.inProgress, Icon: ClockIcon, color: "bg-brand-soft border-brand/15" },
+    { status: "PENDING", label: "Pendientes", value: counts.pending, Icon: ClipIcon, color: "bg-surface border-line" },
+    { status: "COMPLETED", label: "Completados", value: counts.completed, Icon: CheckCircleIcon, color: "bg-accent-soft border-ok/20" },
+  ];
+  const card = "min-w-0 p-4 sm:p-5";
+  const link = "text-sm font-semibold text-brand underline underline-offset-4 hover:text-accent-ink";
 
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-ink-soft capitalize">
-          {dateFormat.format(new Date())}
-        </p>
-        <h1 className="font-display text-3xl leading-tight font-semibold text-ink">
-          Hola, {user.name.split(" ")[0]}
-        </h1>
-        <p className="text-sm text-ink-soft">
-          {open === 0
-            ? "Nada abierto ahora mismo."
-            : `${open} ${open === 1 ? "trabajo abierto" : "trabajos abiertos"}.`}
-          {activity.currentTotal > 0
-            ? ` ${activity.currentTotal} completados esta semana.`
-            : ""}
-        </p>
+    <div className="@container flex flex-col gap-5">
+      <header className="flex flex-col gap-4 @lg:flex-row @lg:items-center @lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-bold tracking-wider text-accent-ink uppercase">
+            {dateFormat.format(new Date())}
+          </p>
+          <h1 className="mt-1 font-display text-4xl font-bold wrap-anywhere text-brand sm:text-5xl">
+            Hola, {user.name.split(" ")[0]}
+          </h1>
+          {firstSteps && <p className="mt-1 text-sm text-ink-soft">Te damos la bienvenida a SignaJob.</p>}
+        </div>
+        {!firstSteps && (
+          <Link
+            href={isOffice ? "/partes/nuevo" : "/partes"}
+            className={buttonClass({ className: "shrink-0" })}
+          >
+            {isOffice ? <><span aria-hidden="true" className="text-xl">+</span> Nuevo parte</> : "Mis partes"}
+          </Link>
+        )}
       </header>
 
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Partes</SectionTitle>
-        <div className="grid grid-cols-3 gap-2">
-          <Stat
-            label="En curso"
-            value={counts.inProgress}
-            tone="active"
-            icon={<ClockIcon className="size-4" />}
-          />
-          <Stat
-            label="Pendientes"
-            value={counts.pending}
-            icon={<ClipIcon className="size-4" />}
-          />
-          <Stat
-            label="Completados"
-            value={counts.completed}
-            tone="done"
-            icon={<CheckCircleIcon className="size-4" />}
-          />
-        </div>
-      </section>
-
-      {attention.length > 0 ? (
-        <section className="flex flex-col gap-3">
-          <SectionTitle>Requiere tu atención</SectionTitle>
-          <AttentionList items={attention} />
+      {firstSteps && (
+        <section className="rounded-card bg-brand p-5 text-paper shadow-card">
+          <p className="text-xs font-bold tracking-wider text-accent-light uppercase">
+            Primeros pasos · {needsClient ? "1" : "2"} de 2
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-bold">
+            {needsClient ? "Añade tu primer cliente" : "Prepara tu primer parte"}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed">
+            {needsClient
+              ? "Con el nombre basta para empezar. Después podrás crear un parte para ese cliente."
+              : "Elige un cliente y describe el trabajo. Podrás añadir las fotos y recoger la firma en la obra."}
+          </p>
+          <Link
+            href={needsClient ? "/clientes/nuevo" : "/partes/nuevo"}
+            className={buttonClass({ variant: "secondary", className: "mt-4" })}
+          >
+            {needsClient ? "Añadir cliente" : "Crear parte"} <span aria-hidden="true">→</span>
+          </Link>
         </section>
-      ) : null}
+      )}
 
-      <section className="flex flex-col gap-3">
-        <SectionTitle>Actividad de la semana</SectionTitle>
-        <Card className="px-4 py-3">
+      <nav aria-label="Partes por estado" className="grid grid-cols-3 gap-2 sm:gap-4">
+        {indicators.map(({ status, label, value, Icon, color }) => (
+          <Link
+            key={status}
+            href={`/partes?estado=${status}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-card border px-1 py-3 text-brand shadow-card transition-shadow hover:shadow-md @2xl:flex-row @2xl:gap-4 @2xl:py-5 ${color}`}
+          >
+            <Icon className="size-6 shrink-0 @2xl:size-9" />
+            <span className="flex min-w-0 flex-col text-center @2xl:border-l @2xl:border-brand/20 @2xl:pl-4 @2xl:text-left">
+              <span className="text-[clamp(11px,3.8cqw,1rem)] font-semibold wrap-anywhere">{label}</span>
+              <span className="tabular font-display text-3xl leading-tight font-bold @2xl:text-4xl">{value}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <Card as="section" className={`${card} @3xl:col-start-2 @3xl:row-start-1`}>
+          <SectionTitle>Requiere atención</SectionTitle>
+          {attention.length ? (
+            <AttentionList items={attention} />
+          ) : (
+            <p className="mt-5 flex items-center gap-2 text-sm text-ok">
+              <CheckCircleIcon className="size-5 shrink-0" />
+              Sin avisos pendientes.
+            </p>
+          )}
+        </Card>
+
+        <Card as="section" className={`${card} @3xl:col-start-1 @3xl:row-start-1`}>
+          <SectionTitle>Actividad</SectionTitle>
           <WeeklyChart summary={activity} />
         </Card>
-      </section>
 
-      {isOffice ? (
-        <section className="flex flex-col gap-3">
-          <SectionTitle
-            action={
-              <Link
-                href="/clientes"
-                className="text-sm font-medium text-brand underline underline-offset-4"
-              >
-                Ver todos
-              </Link>
-            }
-          >
-            Empresa
+        <Card as="section" className={`${card} ${isOffice ? "" : "@3xl:col-span-2"}`}>
+          <SectionTitle action={<Link href="/partes" className={link}>Ver todos</Link>}>
+            Últimos partes
           </SectionTitle>
-          <div className="grid grid-cols-2 gap-2">
-            <Stat
-              label="Clientes"
-              value={companyTotals.clients}
-              icon={<UsersIcon className="size-4" />}
-            />
-            <Stat
-              label="Obras"
-              value={companyTotals.projects}
-              icon={<BuildingIcon className="size-4" />}
-            />
-          </div>
-        </section>
-      ) : null}
-
-      <Link
-        href="/partes"
-        className={buttonClass({ size: "lg", className: "w-full" })}
-      >
-        {isOffice ? "Ver partes de trabajo" : "Ver mis partes"}
-      </Link>
-
-      <section className="flex flex-col gap-3">
-        <SectionTitle
-          action={
-            <Link
-              href="/partes"
-              className="text-sm font-medium text-brand underline underline-offset-4"
-            >
-              Todos
-            </Link>
-          }
-        >
-          Últimos partes
-        </SectionTitle>
-
-        {top.length === 0 ? (
-          <Card className="px-4 py-6 text-center text-sm text-ink-soft">
-            Todavía no hay partes. Crea el primero desde “Partes”.
-          </Card>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {top.map((workOrder) => (
-              <li key={workOrder.id}>
-                <Link href={`/partes/${workOrder.id}`} className="block">
-                  <Card className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-brand-soft/30">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-medium text-ink">
-                        {workOrder.title}
-                      </span>
-                      <span className="truncate text-sm text-ink-soft">
-                        {workOrder.clientName}
-                        {workOrder.assigneeName
-                          ? ` · ${workOrder.assigneeName}`
-                          : " · sin asignar"}
+          {recent.length === 0 ? (
+            <p className="mt-4 text-sm text-ink-soft">
+              {isOffice ? "Aquí aparecerán tus últimos partes." : "Todavía no tienes partes asignados."}
+            </p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line">
+              {recent.map((order) => (
+                <li key={order.id}>
+                  <Link href={`/partes/${order.id}`} className="tap group flex flex-wrap items-center justify-between gap-2 py-3">
+                    <span className="min-w-0 flex-1 basis-36">
+                      <span className="block truncate font-semibold text-brand group-hover:underline">{order.title}</span>
+                      <span className="block truncate text-sm text-ink-soft">
+                        {order.clientName}{isOffice && ` · ${order.assigneeName ?? "Sin asignar"}`}
                       </span>
                     </span>
-                    <StatusBadge tone={TONE[workOrder.status]}>
-                      {workOrderStatusLabel(workOrder.status)}
-                    </StatusBadge>
-                  </Card>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <StatusBadge tone={TONE[order.status]}>{workOrderStatusLabel(order.status)}</StatusBadge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        {team && companyTotals && (
+          <Card as="section" className={card}>
+            <SectionTitle action={<Link href="/equipo" className={link}>Ver equipo</Link>}>
+              Equipo
+            </SectionTitle>
+            <div className="my-5 flex items-center gap-4 text-brand">
+              <UsersIcon className="size-9 shrink-0" />
+              <div className="border-l border-line pl-4">
+                <p className="text-lg font-bold">{team.clockedIn} en jornada</p>
+                <p className="text-sm text-ink-soft">{team.active} {team.active === 1 ? "persona activa" : "personas activas"}</p>
+              </div>
+            </div>
+            <Link href="/clientes" className="tap flex items-center justify-between gap-2 border-t border-line pt-3 text-sm font-medium text-brand hover:underline">
+              {companyTotals.clients} {companyTotals.clients === 1 ? "cliente" : "clientes"} · {companyTotals.projects} {companyTotals.projects === 1 ? "obra" : "obras"}
+              <span aria-hidden="true">→</span>
+            </Link>
+          </Card>
         )}
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

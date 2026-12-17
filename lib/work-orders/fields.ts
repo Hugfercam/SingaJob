@@ -38,9 +38,9 @@ export type WorkOrderValues = Record<string, FieldValue>;
 
 const MAX_LABEL = 120;
 const MAX_HELP = 200;
-const MAX_OPTION = 80;
-const MAX_OPTIONS = 50;
-const MAX_FIELDS = 40;
+export const MAX_OPTION = 80;
+export const MAX_OPTIONS = 50;
+export const MAX_FIELDS = 40;
 
 export function isFieldType(value: string): value is FieldType {
   return (FIELD_TYPES as readonly string[]).includes(value);

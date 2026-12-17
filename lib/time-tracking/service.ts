@@ -2,6 +2,8 @@ import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { Role } from "@/lib/generated/prisma/client";
 
+import { overlappingEntries } from "./period";
+
 export type Location = { latitude: number; longitude: number } | undefined;
 
 export type ClockResult =
@@ -131,6 +133,8 @@ export async function clockOut({
 export type TimeEntryRow = {
   id: string;
   userName: string;
+  userId: string;
+  userActive: boolean;
   workOrderTitle: string | null;
   startedAt: Date;
   endedAt: Date | null;
@@ -141,13 +145,22 @@ export async function listTodayEntries(
   companyId: string,
   viewer: { role: Role; userId: string },
 ): Promise<TimeEntryRow[]> {
-  const start = new Date();
+  const now = new Date();
+  const start = new Date(now);
   start.setHours(0, 0, 0, 0);
+  return listPeriodEntries(companyId, viewer, start, now);
+}
 
+export async function listPeriodEntries(
+  companyId: string,
+  viewer: { role: Role; userId: string },
+  start: Date,
+  now: Date,
+): Promise<TimeEntryRow[]> {
   const rows = await getPrisma().timeEntry.findMany({
     where: {
       ...tenantScope(companyId),
-      startedAt: { gte: start },
+      ...overlappingEntries(start, now),
       ...(viewer.role === Role.TECHNICIAN ? { userId: viewer.userId } : {}),
     },
     orderBy: { startedAt: "desc" },
@@ -155,7 +168,8 @@ export async function listTodayEntries(
       id: true,
       startedAt: true,
       endedAt: true,
-      user: { select: { name: true } },
+      userId: true,
+      user: { select: { name: true, active: true } },
       workOrder: { select: { title: true } },
     },
   });
@@ -163,6 +177,8 @@ export async function listTodayEntries(
   return rows.map((row) => ({
     id: row.id,
     userName: row.user.name,
+    userId: row.userId,
+    userActive: row.user.active,
     workOrderTitle: row.workOrder?.title ?? null,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
