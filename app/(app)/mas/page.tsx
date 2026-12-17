@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PushSettings } from "@/components/pwa/push-settings";
+import { ownerKey } from "@/lib/offline/owner";
 import { InstallButton } from "@/components/pwa/install-button";
 import { logout } from "@/lib/auth/actions";
 import { requireSession } from "@/lib/auth/guards";
@@ -57,6 +59,7 @@ export default async function MorePage() {
 
       <SectionTitle>Aplicación</SectionTitle>
 
+      {isOffice && <PushSettings owner={ownerKey(user.companyId, user.id)} />}
       <InstallButton />
 
       <p className="text-xs text-ink-soft">

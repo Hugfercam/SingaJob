@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { usePending } from "@/components/offline/offline-indicator";
+import { pendingStatus } from "@/lib/offline/sync";
 import { Button } from "@/components/ui/primitives";
 import type { WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { submit } from "@/lib/offline/submit";
@@ -50,9 +52,13 @@ export function WorkOrderStatusButtons({
     dialog.current?.showModal();
   }
 
+  const changes = usePending(`/api/partes/${workOrderId}/estado`);
+  const local = changes.at(-1);
+  const started = local && pendingStatus(local) === "IN_PROGRESS";
+  const canStart = status === "PENDING" && !started;
   const router = useRouter();
   const [state, setState] = useState<
-    { status: "idle" | "saving" } | { status: "error"; error: string } | { status: "queued" }
+    { status: "idle" | "saving" } | { status: "error"; error: string }
   >({ status: "idle" });
 
   async function change(target: WorkOrderStatus) {
@@ -63,7 +69,7 @@ export function WorkOrderStatusButtons({
     const result = await submit({
       url: `/api/partes/${workOrderId}/estado`,
       body: { kind: "json", data: { status: target, location } },
-      label: `estado a ${target}`,
+      label: target === "IN_PROGRESS" ? "Inicio de parte" : target === "COMPLETED" ? "Cierre de parte" : "Cancelación",
     });
 
     if (result.status === "saved") {
@@ -73,7 +79,7 @@ export function WorkOrderStatusButtons({
     }
 
     if (result.status === "queued") {
-      setState({ status: "queued" });
+      setState({ status: "idle" });
       return;
     }
 
@@ -94,17 +100,17 @@ export function WorkOrderStatusButtons({
         </p>
       ) : null}
 
-      {state.status === "queued" ? (
+      {local ? (
         <p role="status" className="rounded-control bg-warn/10 px-3 py-2 text-sm text-warn">
-          Guardado en el dispositivo. Se enviará al recuperar la conexión.
+          {local.issue ? "Revisa la sincronización antes de continuar." : started ? "Inicio pendiente de confirmación." : "Cambio de estado pendiente de confirmación."}
         </p>
       ) : null}
 
-      {state.status !== "queued" && (
+      {(!local || (started && !local.issue)) && (
         <div className="flex gap-2">
           <Button type="button" className="flex-1" disabled={busy}
-            onClick={() => status === "PENDING" ? void change("IN_PROGRESS") : review("COMPLETED")}>
-            {busy ? "Un momento…" : status === "PENDING" ? "Empezar" : "Completar"}
+            onClick={() => canStart ? void change("IN_PROGRESS") : review("COMPLETED")}>
+            {busy ? "Un momento…" : canStart ? "Empezar" : "Completar"}
           </Button>
           {canCancel && (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => review("CANCELLED")}>

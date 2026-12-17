@@ -47,7 +47,6 @@ export function AttachmentGallery({
     }
 
     if (result.status === "queued") {
-      setError("Se borrará cuando vuelva la conexión.");
       return;
     }
 

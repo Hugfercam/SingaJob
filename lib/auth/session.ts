@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ABSOLUTE_DAYS = 30;
 
 /** Caducidad por inactividad: 7 días sin usar la app. */
-const IDLE_DAYS = 7;
+export const IDLE_DAYS = 7;
 
 /** No se reescribe `lastUsedAt` en cada petición, solo cada hora. */
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;

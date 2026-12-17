@@ -55,7 +55,7 @@ export function PhotoUpload({
 }) {
   const router = useRouter();
   const [state, setState] = useState<
-    { status: "idle" | "working" } | { status: "queued" } | { status: "error"; error: string }
+    { status: "idle" | "working" } | { status: "error"; error: string }
   >({ status: "idle" });
 
   async function handleFile(file: File) {
@@ -85,9 +85,7 @@ export function PhotoUpload({
       return;
     }
 
-    setState(
-      result.status === "queued" ? { status: "queued" } : { status: "idle" },
-    );
+    setState({ status: "idle" });
 
     if (result.status === "saved") {
       router.refresh();
@@ -106,12 +104,6 @@ export function PhotoUpload({
           className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {state.error}
-        </p>
-      ) : null}
-
-      {state.status === "queued" ? (
-        <p className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
-          Foto guardada en el dispositivo. Se enviará al recuperar la conexión.
         </p>
       ) : null}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePending, useQueueReady } from "@/components/offline/offline-indicator";
 
 import type {
   FieldDefinition,
@@ -14,7 +15,6 @@ const fieldClass =
 type State =
   | { status: "idle" | "saving" }
   | { status: "saved" }
-  | { status: "queued" }
   | { status: "rejected"; error: string; errors?: Record<string, string> };
 
 function Control({
@@ -50,7 +50,7 @@ function Control({
           step="any"
           inputMode="decimal"
           disabled={disabled}
-          defaultValue={typeof value === "number" ? value : ""}
+          defaultValue={typeof value === "number" || typeof value === "string" ? value : ""}
           className={fieldClass}
         />
       );
@@ -135,6 +135,11 @@ export function WorkOrderFields({
   values: WorkOrderValues;
   readOnly: boolean;
 }) {
+  const ready = useQueueReady();
+  const latest = usePending(`/api/partes/${workOrderId}/valores`).at(-1);
+  const local = !readOnly && latest?.body?.kind === "json"
+    ? (latest.body.data as { values?: WorkOrderValues }).values
+    : undefined;
   const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -170,7 +175,7 @@ export function WorkOrderFields({
     if (result.status === "saved") {
       setState({ status: "saved" });
     } else if (result.status === "queued") {
-      setState({ status: "queued" });
+      setState({ status: "idle" });
     } else {
       setState({
         status: "rejected",
@@ -198,10 +203,12 @@ export function WorkOrderFields({
         </p>
       ) : null}
 
+      {local && <p className="text-sm text-warn">Hay campos pendientes de confirmar. Revisa la sincronización.</p>}
       <WorkOrderControls
+        key={ready ? workOrderId : "loading"}
         fields={fields}
-        values={values}
-        readOnly={readOnly}
+        values={local ?? values}
+        readOnly={readOnly || !ready}
         errors={state.status === "rejected" ? state.errors : undefined}
       />
 
@@ -211,16 +218,10 @@ export function WorkOrderFields({
         </p>
       ) : null}
 
-      {!dirty && state.status === "queued" ? (
-        <p role="status" className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
-          Guardado en el dispositivo. Se enviará al recuperar la conexión.
-        </p>
-      ) : null}
-
       {readOnly || !fields.length ? null : (
         <button
           type="submit"
-          disabled={state.status === "saving"}
+          disabled={!ready || state.status === "saving"}
           className="tap inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-base font-medium text-paper transition-colors hover:bg-brand/90 disabled:opacity-50"
         >
           {state.status === "saving" ? "Guardando…" : dirty ? "Guardar cambios" : "Guardar"}

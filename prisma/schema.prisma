@@ -41,6 +41,7 @@ model Company {
   timeEntries TimeEntry[]
   workOrderLines WorkOrderLine[]
   quotes         Quote[]
+  notices        WorkOrderNotice[]
 
   @@map("companies")
 }
@@ -68,6 +69,7 @@ model User {
   sessions       Session[]
   passwordResets PasswordReset[]
   timeEntries    TimeEntry[]
+  notices        WorkOrderNotice[]
   ownedClients   Client[]        @relation("ClientOwner")
 
   assignedWorkOrders WorkOrder[] @relation("AssignedWorkOrders")
@@ -91,8 +93,21 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  push PushSubscription?
+
   @@index([userId])
   @@map("sessions")
+}
+
+model PushSubscription {
+  id        String  @id @default(cuid())
+  sessionId String  @unique
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String  @unique
+  p256dh    String
+  auth      String
+
+  @@map("push_subscriptions")
 }
 
 // Invitación de un empleado a una empresa.
@@ -297,6 +312,7 @@ model WorkOrder {
   timeEntries  TimeEntry[]
   lines        WorkOrderLine[]
   quote        Quote?         @relation("QuoteConverted")
+  notices      WorkOrderNotice[]
 
   @@index([companyId, status])
   @@index([assignedToId])
@@ -504,4 +520,28 @@ model BetaAccessCode {
   createdAt DateTime  @default(now())
 
   @@map("beta_access_codes")
+}
+
+// Una fila por destinatario. El nombre refleja quién ejecutó la transición.
+model WorkOrderNotice {
+  id            Int             @id @default(autoincrement())
+  companyId     String
+  recipientId   String
+  workOrderId   String
+  status        WorkOrderStatus
+  actorName     String
+  unsigned      Boolean         @default(false)
+  queuedAt      DateTime?
+  createdAt     DateTime        @default(now())
+  readAt        DateTime?
+
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recipient User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, workOrderId, status])
+  @@index([companyId, recipientId, id])
+  @@index([companyId, recipientId, readAt])
+  @@index([workOrderId])
+  @@map("work_order_notices")
 }

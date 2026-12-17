@@ -1,3 +1,4 @@
+import { matchesSender } from "@/lib/offline/owner";
 import { apiError, getActor } from "@/lib/api/auth";
 import { clockIn, clockOut } from "@/lib/time-tracking/service";
 
@@ -19,6 +20,10 @@ export async function POST(request: Request) {
 
   if (!actor) {
     return apiError(401, "Tu sesión ha caducado. Vuelve a entrar.");
+  }
+
+  if (!matchesSender(request, actor)) {
+    return apiError(401, "Vuelve a entrar con la cuenta que guardó el cambio.");
   }
 
   let body: Body;

@@ -6,13 +6,16 @@
 ## Última actualización
 - Fecha: 2026-12-17
 - Rama actual: `main`
-- Fase: bloque 3, fase 10 implementada en local tras [Experiencia móvil](tasks/T-031-campo.md). Sin despliegue.
+- Fase: 11.3 implementada en local. Pendientes las migraciones 11.2 y 11.3 y la configuración VAPID. Sin despliegue.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-035](tasks/T-035-push.md) — avisos push. 285 pruebas, tipos, lint, build y Prisma correctos. Pendiente entrega real en Android y iPhone en pruebas.
+- [T-034](tasks/T-034-avisos.md) — avisos internos. 278 pruebas, lint, build y Prisma correctos. SQL probado en memoria. Pendiente aplicar en pruebas con autorización y validar con sesiones reales.
+- [T-033](tasks/T-033-sincronizacion.md) — sincronización. 267 pruebas, lint y build correctos. Validada la cola con Chrome y API simulada. Pendiente PWA instalada con sesión y servidor de prueba.
 - [T-032](tasks/T-032-documentos.md) — PDF y entrega al cliente. 249 pruebas, lint y compilación correctos. Pendiente verificar correo real de prueba y compartir desde móvil físico.
 - [T-031](tasks/T-031-campo.md) — experiencia móvil del técnico. 242 pruebas, lint y compilación correctos. Pendiente móvil físico con sesión de prueba, GPS, cámara, firma, sincronización real y albarán.
 - [T-023](tasks/T-023-panel.md) — indicadores, avisos, actividad comparada, últimos partes y equipo. 211 pruebas, lint y build correctos. Pendiente comprobar con sesión real.

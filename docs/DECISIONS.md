@@ -265,3 +265,39 @@ alta siempre hace falta.
 
 Las empresas que ya existían se marcan como admitidas en la migración: se
 crearon antes de que hubiera puerta.
+
+## D-017 — Recuperación de operaciones pendientes (2026-12-17)
+
+Un 4xx durante la sincronización no acredita que el cambio se guardara. Desde
+la fase 11.1 se conserva la operación y se pausa el grupo afectado, o la cuenta
+si caducó la sesión. Las escrituras posteriores de un parte respetan el orden
+local para que el cierre no adelante a firmas o fotos. Los reintentos comparten
+un bloqueo entre pestañas cuando el navegador ofrece Web Locks.
+
+Se mantienen el almacén y la versión de IndexedDB con metadatos opcionales de
+cuenta, incidencia y archivo. Las operaciones antiguas necesitan revisión
+manual. El servidor comprueba la coincidencia del remitente con la sesión para
+las solicitudes que lo indican. La cabecera no otorga permisos. Una versión
+anterior desconoce estos metadatos, por lo que requiere resolver pendientes y
+proteger copias antes de una reversión. Ver T-033.
+
+## D-018 — Avisos internos por destinatario (2026-12-17)
+
+Se guarda una fila de WorkOrderNotice por destinatario, parte y transición.
+La restricción única evita duplicados y readAt permite que cada encargado
+lea a su ritmo. El estado del parte se confirma antes de publicar para que un
+fallo de avisos no impida trabajar ni provoque reenvíos. Si falla la inserción
+se registra el fallo y puede faltar el aviso. La consulta periódica desde la
+oficina visible evita depender de conexiones permanentes. Ver T-034.
+
+## D-019 — Web Push por sesión (2026-12-17)
+
+Una suscripción opcional por sesión y un único registro por destino. La
+eliminación de la sesión borra la suscripción en cascada. El envío filtra
+por vigencia, empresa, rol y destinatario. Al pulsar se vuelve a comprobar
+el acceso al aviso antes de devolver el identificador del parte.
+
+Solo las filas nuevas de la bandeja generan envíos tras la respuesta HTTP.
+El mensaje incluye el identificador del aviso y la transición. Un fallo de
+entrega deja el aviso en la campana, sin reintentos propios. Los mensajes
+ya aceptados por el proveedor pueden llegar tras cerrar sesión. Ver T-035.

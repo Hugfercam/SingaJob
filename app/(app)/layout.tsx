@@ -1,3 +1,4 @@
+import { ownerKey } from "@/lib/offline/owner";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <AppShell
+      offlineOwner={ownerKey(company.id, user.id)}
       companyName={company.name}
       userName={user.name}
       role={user.role}

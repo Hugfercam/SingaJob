@@ -101,3 +101,29 @@ móvil antes de subir (~200-400 KB cada una), así que 0,5 GB son unas 1.500 fot
 | `cacheComponents` poco probado en Vercel | Probar el recorrido completo; si falla, desactivar esa opción |
 | PDF con muchas fotos (memoria y CPU) | Ya se comprimen; si molesta, límite de fotos por albarán |
 | Base gratuita que se llena de fotos | Vigilar uso; pasar a plan de pago o mover adjuntos a R2 |
+
+## 9. Avisos internos y push (T-034 y T-035)
+
+Los **avisos internos** (campana de la cabecera) no necesitan configuración: se
+activan con la migración `20261217234000_work_order_notices`.
+
+Los **avisos push** necesitan tres variables más en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `WEB_PUSH_PUBLIC_KEY` | Clave pública de la pareja VAPID |
+| `WEB_PUSH_PRIVATE_KEY` | Clave privada de la pareja VAPID |
+| `WEB_PUSH_SUBJECT` | Contacto real: `mailto:signajobapp@gmail.com` |
+
+Genera la pareja una sola vez, en una consola privada:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+- La clave privada **no se rota** en cada despliegue; guárdala como secreto.
+- Si algún día la cambias, cada dispositivo tendrá que volver a activar los
+  avisos desde **Más**.
+- Sin estas variables la app funciona igual: la campana de avisos internos
+  sigue, y el interruptor de push aparece como «Configuración no disponible».
+- El push necesita HTTPS y que la PWA esté instalada en iPhone.

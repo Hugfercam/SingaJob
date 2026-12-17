@@ -105,3 +105,25 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("push", (event) => {
+  let notice, status;
+  try {
+    ({ notice, status } = event.data.json());
+  } catch {
+    // Incluso un mensaje sin datos debe producir una notificación visible.
+  }
+  event.waitUntil(self.registration.showNotification("SignaJob", {
+    body: status === "IN_PROGRESS" ? "Se ha iniciado un parte." :
+      status === "COMPLETED" ? "Se ha cerrado un parte." : "Hay novedades en tus partes.",
+    icon: "/icons/icon-192.png",
+    ...(Number.isSafeInteger(notice) ? { tag: "aviso-" + notice, data: { notice } } : {}),
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const id = event.notification.data?.notice;
+  const target = Number.isSafeInteger(id) && id > 0 ? "/panel#aviso-" + id : "/panel#avisos";
+  event.waitUntil(self.clients.openWindow(target));
+});

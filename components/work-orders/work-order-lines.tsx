@@ -12,7 +12,6 @@ import { formatCents, formatQuantity } from "@/lib/work-orders/money";
 type State =
   | { status: "idle" }
   | { status: "saving" }
-  | { status: "queued" }
   | { status: "error"; message: string };
 
 /**
@@ -56,7 +55,7 @@ export function WorkOrderLines({
           operationId: newOperationId(),
         },
       },
-      label: "línea de material",
+      label: kind === "LABOR" ? "Mano de obra" : "Material",
     });
 
     if (result.status === "rejected") {
@@ -64,19 +63,11 @@ export function WorkOrderLines({
       return;
     }
 
-    if (result.status === "queued") {
-      setState({ status: "queued" });
-      setDescription("");
-      setUnitPrice("");
-      setQuantity("1");
-      return;
-    }
-
     setState({ status: "idle" });
     setDescription("");
     setUnitPrice("");
     setQuantity("1");
-    router.refresh();
+    if (result.status === "saved") router.refresh();
   }
 
   async function remove(id: string) {
@@ -97,7 +88,7 @@ export function WorkOrderLines({
     }
 
     if (result.status === "queued") {
-      setState({ status: "queued" });
+      setState({ status: "idle" });
       return;
     }
 
@@ -156,12 +147,6 @@ export function WorkOrderLines({
           className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {state.message}
-        </p>
-      ) : null}
-
-      {state.status === "queued" ? (
-        <p className="rounded-control bg-warn/10 px-3 py-2 text-sm text-warn">
-          Línea guardada en el dispositivo. Se enviará al recuperar la conexión.
         </p>
       ) : null}
 

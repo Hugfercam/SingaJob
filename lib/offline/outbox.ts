@@ -1,10 +1,4 @@
-/**
- * Cola de operaciones pendientes en IndexedDB.
- *
- * Se guarda **antes** de intentar la red. Si el envío falla, el trabajo no se
- * pierde; si funciona, se borra. Los cuerpos con archivos se guardan como
- * `Blob`, que IndexedDB soporta de forma nativa.
- */
+/** IndexedDB conserva las operaciones, incluidos los adjuntos, entre recargas. */
 
 const DB_NAME = "signajob-offline";
 const STORE = "outbox";
@@ -21,6 +15,10 @@ export type QueuedOperation = {
   body: QueuedBody | null;
   createdAt: number;
   label: string;
+  // Los registros anteriores a 11.1 no tienen propietario conocido.
+  owner?: string;
+  issue?: { status: number; message: string };
+  archived?: boolean;
 };
 
 function openDb(): Promise<IDBDatabase> {
@@ -45,21 +43,24 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function enqueue(operation: QueuedOperation): Promise<void> {
+export function currentOwner() {
+  const owner = document.querySelector<HTMLElement>("[data-offline-owner]")?.dataset.offlineOwner;
+  if (!owner) throw new Error("No se pudo identificar la cuenta.");
+  return owner;
+}
+
+export async function enqueue(...operations: QueuedOperation[]): Promise<void> {
   const db = await openDb();
 
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(operation);
+    const store = tx.objectStore(STORE);
+    for (const operation of operations) store.put(operation);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+    tx.onabort = () => reject(tx.error);
+  }).finally(() => db.close());
 
-  db.close();
-
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("signajob:outbox"));
-  }
+  notifyChange();
 }
 
 export async function listQueue(): Promise<QueuedOperation[]> {
@@ -68,11 +69,10 @@ export async function listQueue(): Promise<QueuedOperation[]> {
   const items = await new Promise<QueuedOperation[]>((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
     const request = tx.objectStore(STORE).getAll();
-    request.onsuccess = () => resolve(request.result as QueuedOperation[]);
+    tx.oncomplete = () => resolve(request.result as QueuedOperation[]);
+    tx.onabort = () => reject(tx.error);
     request.onerror = () => reject(request.error);
-  });
-
-  db.close();
+  }).finally(() => db.close());
 
   return items.sort((a, b) => a.createdAt - b.createdAt);
 }
@@ -84,21 +84,18 @@ export async function removeFromQueue(id: string): Promise<void> {
     const tx = db.transaction(STORE, "readwrite");
     tx.objectStore(STORE).delete(id);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+    tx.onabort = () => reject(tx.error);
+  }).finally(() => db.close());
 
-  db.close();
-
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("signajob:outbox"));
-  }
+  notifyChange();
 }
 
-export async function queueSize(): Promise<number> {
-  try {
-    return (await listQueue()).length;
-  } catch {
-    return 0;
+function notifyChange() {
+  window.dispatchEvent(new Event("signajob:outbox"));
+  if (typeof BroadcastChannel !== "undefined") {
+    const channel = new BroadcastChannel("signajob:outbox");
+    channel.postMessage("refresh");
+    channel.close();
   }
 }
 

@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { controlClass } from "@/components/ui/primitives";
-import { newOperationId, queueSize } from "@/lib/offline/outbox";
+import { usePending } from "@/components/offline/offline-indicator";
+import { newOperationId } from "@/lib/offline/outbox";
 import { submit } from "@/lib/offline/submit";
 import { ClockIcon } from "@/components/ui/icons";
 
@@ -43,15 +44,9 @@ export function ClockPanel({
   const [state, setState] = useState<
     | { status: "idle" }
     | { status: "working" }
-    | { status: "queued" }
     | { status: "error"; message: string }
   >({ status: "idle" });
   const [workOrderId, setWorkOrderId] = useState("");
-
-  async function checkPending() {
-    if (await queueSize() === 0) setState({ status: "idle" });
-    refresh();
-  }
 
   async function clock(action: "in" | "out") {
     setState({ status: "working" });
@@ -85,16 +80,11 @@ export function ClockPanel({
       return;
     }
 
-    if (result.status === "queued") {
-      setState({ status: "queued" });
-      return;
-    }
-
     setState({ status: "idle" });
-    refresh();
+    if (result.status === "saved") refresh();
   }
 
-  const queued = state.status === "queued";
+  const queued = usePending("/api/jornada").length > 0;
   const busy = state.status === "working" || refreshing;
 
   return (
@@ -109,8 +99,7 @@ export function ClockPanel({
 
       {queued ? (
         <p role="status" className="rounded-control bg-paper/10 p-3 text-sm">
-          {openEntry ? "Salida guardada" : "Entrada guardada"} en este dispositivo.
-          Se enviará al recuperar la conexión.
+          Fichaje guardado en el dispositivo. Consulta los detalles de sincronización.
         </p>
       ) : openEntry ? (
         <div className="my-auto">
@@ -146,7 +135,7 @@ export function ClockPanel({
       <button
         type="button"
         disabled={busy}
-        onClick={() => queued ? void checkPending() : void clock(openEntry ? "out" : "in")}
+        onClick={() => queued ? refresh() : void clock(openEntry ? "out" : "in")}
         className="tap mt-auto min-h-14 w-full rounded-control bg-accent-light px-4 py-3 text-lg font-bold text-brand transition-colors hover:bg-paper disabled:opacity-70"
       >
         {busy ? "Un momento…" : queued ? "Actualizar estado" : openEntry ? "Fichar salida" : "Fichar entrada"}

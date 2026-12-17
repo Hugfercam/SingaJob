@@ -1,5 +1,6 @@
 "use client";
 
+import { usePending } from "@/components/offline/offline-indicator";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -25,6 +26,9 @@ export function SignaturePad({
   kind: AttachmentKind;
   title: string;
 }) {
+  const pending = usePending(`/api/partes/${workOrderId}/adjuntos`).some(op =>
+    op.body?.kind === "form" && op.body.entries.some(entry => entry.name === "kind" && entry.value === kind),
+  );
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,7 +37,6 @@ export function SignaturePad({
   const [state, setState] = useState<
     | { status: "idle" }
     | { status: "saving" }
-    | { status: "queued" }
     | { status: "error"; error: string }
   >({ status: "idle" });
 
@@ -160,13 +163,8 @@ export function SignaturePad({
 
     dialog.current?.close();
     clear();
-    if (result.status === "queued") {
-      setState({ status: "queued" });
-      return;
-    }
-
     setState({ status: "idle" });
-    router.refresh();
+    if (result.status === "saved") router.refresh();
   }
 
   const busy = state.status === "saving";
@@ -174,9 +172,9 @@ export function SignaturePad({
     <div data-part-pending={busy || hasInk}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-ink">{title}</p>
-        {state.status === "queued" ? (
+        {pending ? (
           <p role="status" className="rounded-control bg-warn/10 p-2 text-sm text-warn">
-            Firma en el dispositivo. Pendiente de envío.
+            Firma local. Consulta la sincronización.
           </p>
         ) : (
           <button type="button" aria-haspopup="dialog" aria-label={title}

@@ -7,6 +7,7 @@ import {
 import { Role } from "@/lib/generated/prisma/client";
 
 import { readFieldDefinitions, validateValues } from "./fields";
+import { publishNotice } from "./notices";
 import { viewerFilter } from "./queries";
 
 /**
@@ -104,6 +105,7 @@ export async function changeStatus(
   workOrderId: string,
   target: string,
   location?: unknown,
+  queuedAt: string | null = null,
 ): Promise<ServiceResult> {
   if (!isWorkOrderStatus(target)) {
     return { ok: false, status: 400, error: "Estado no válido." };
@@ -139,7 +141,21 @@ export async function changeStatus(
   }
 
   const coords = isValidLocation(location) ? location : null;
-  const base = { id: workOrder.id, ...tenantScope(actor.companyId) };
+  const base = {
+    id: workOrder.id, ...tenantScope(actor.companyId),
+    ...viewerFilter(actor), status: workOrder.status,
+  };
+  const confirmed = new Date();
+  const conflict = { ok: false, status: 409, error: "El estado del parte ha cambiado. Actualiza el parte." } as const;
+
+  async function notify(status: "IN_PROGRESS" | "COMPLETED") {
+    try {
+      await publishNotice(actor, workOrderId, status, confirmed, queuedAt);
+    } catch {
+      // La escritura del parte ya está confirmada. No provocar un reenvío desde la cola.
+      console.warn("No se pudo registrar el aviso del parte.");
+    }
+  }
 
   if (target === "COMPLETED") {
     const fields = readFieldDefinitions(workOrder.fieldsSnapshot);
@@ -161,11 +177,11 @@ export async function changeStatus(
       };
     }
 
-    await getPrisma().workOrder.updateMany({
+    const result = await getPrisma().workOrder.updateMany({
       where: base,
       data: {
         status: target,
-        completedAt: new Date(),
+        completedAt: confirmed,
         values: check.values,
         ...(coords
           ? { endLatitude: coords.latitude, endLongitude: coords.longitude }
@@ -173,28 +189,34 @@ export async function changeStatus(
       },
     });
 
+    if (!result.count) return conflict;
+    await notify(target);
     return { ok: true, value: undefined };
   }
 
   if (target === "IN_PROGRESS") {
-    await getPrisma().workOrder.updateMany({
+    if (workOrder.status === target) return { ok: true, value: undefined };
+    const result = await getPrisma().workOrder.updateMany({
       where: base,
       data: {
         status: target,
-        startedAt: workOrder.startedAt ?? new Date(),
+        startedAt: workOrder.startedAt ?? confirmed,
         ...(coords
           ? { startLatitude: coords.latitude, startLongitude: coords.longitude }
           : {}),
       },
     });
 
+    if (!result.count) return conflict;
+    await notify(target);
     return { ok: true, value: undefined };
   }
 
-  await getPrisma().workOrder.updateMany({
+  const result = await getPrisma().workOrder.updateMany({
     where: base,
     data: { status: target },
   });
+  if (!result.count) return conflict;
 
   return { ok: true, value: undefined };
 }
