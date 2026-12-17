@@ -28,7 +28,7 @@ sale solo. Con o sin cobertura.
 
 ![Landing de SignaJob](docs/screenshots/landing.webp)
 
-*La landing. El albarán de la portada es un documento real generado por la app.*
+*Portada de SignaJob con una ilustración fotográfica y un albarán de ejemplo.*
 
 ![Pantalla de acceso](docs/screenshots/acceso.webp)
 

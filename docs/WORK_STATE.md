@@ -4,16 +4,20 @@
 > Actualizar cuando se pause o termine una tarea relevante. Mantener breve (idealmente una pantalla).
 
 ## Última actualización
-- Fecha: 2026-11-15
+- Fecha: 2026-12-17
 - Rama actual: `main`
-- Fase: Desarrollo — **T-001 a T-006 terminadas**
+- Fase: rediseño visual — [T-020, animaciones](tasks/T-020-animaciones.md) implementada. Próximo paso de diseño: acceso y registro (fase 5).
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
-- ID / enlace a `docs/tasks/`: [T-007 — Dashboard e identidad visual](tasks/T-007-dashboard-y-diseno.md)
+- [T-020](tasks/T-020-animaciones.md) — demostración del parte nº 024, firma y sello verificados en Chrome. Lint, 190 pruebas y build correctos.
+- [T-019](tasks/T-019-landing.md) — secciones y PDF de ejemplo revisados en local. Pendiente comprobar en dispositivo físico y completar los textos legales antes de publicar.
+- [T-018](tasks/T-018-portada.md) — portada revisada a 1280 y 390 px, mensajes de beta comprobados en local. 190 pruebas, lint y build correctos.
+- [T-017](tasks/T-017-identidad-visual.md) — estilos compartidos, 190 pruebas, lint y build correctos. Pendiente revisar pantallas privadas en modo obra.
+- Referencia anterior: [T-007 — Dashboard e identidad visual](tasks/T-007-dashboard-y-diseno.md)
 - Estado: **T-007 y T-010 a T-015 terminadas**, **T-008 en curso** (landing, faltan textos legales) y **T-009 en curso** (correo: envío real verificado, falta dominio propio).
 - Revisión de calidad previa a la beta (2026-11-22): lint, tipos, 175 pruebas y build en verde; sin `console.log`, `TODO` ni `any` en el código propio; `.env` fuera de Git; retirada la ruta de desarrollo usada para capturas.
 - **Beta cerrada lista**: códigos de acceso por empresa (T-016) con interruptor `BETA_CODES`. La empresa queda admitida al canjear el código, así que su equipo entra sin código; el campo solo aparece en el alta y en accesos de empresas no admitidas. Falta aplicar la migración en Neon, generar los cinco códigos en producción y activar la variable.

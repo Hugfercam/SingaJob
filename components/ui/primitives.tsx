@@ -9,15 +9,15 @@ const VARIANTS: Record<Variant, string> = {
   primary:
     "bg-brand text-paper hover:bg-brand/90 active:bg-brand/95 shadow-sm",
   secondary:
-    "bg-surface text-ink border border-line hover:bg-brand-soft/50 active:bg-brand-soft/70",
+    "bg-surface text-brand border border-control hover:bg-brand-soft/50 active:bg-brand-soft/70",
   ghost: "text-brand hover:bg-brand-soft/60",
   danger: "bg-danger text-white hover:bg-danger/90",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-sm rounded-lg",
-  md: "px-4 py-2.5 text-base rounded-xl",
-  lg: "px-5 py-3 text-lg rounded-xl",
+  sm: "px-3 py-1.5 text-sm",
+  md: "px-4 py-2.5 text-base",
+  lg: "px-5 py-3 text-lg",
 };
 
 export function buttonClass({
@@ -30,7 +30,7 @@ export function buttonClass({
   className?: string;
 }) {
   return [
-    "tap inline-flex items-center justify-center gap-2 font-medium transition-colors",
+    "tap inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors",
     "disabled:opacity-50 disabled:pointer-events-none",
     VARIANTS[variant],
     SIZES[size],
@@ -63,7 +63,7 @@ export function Card({
 }) {
   return (
     <Tag
-      className={`rounded-card border border-line bg-surface ${className}`}
+      className={`rounded-card border border-line bg-surface shadow-card ${className}`}
     >
       {children}
     </Tag>
@@ -77,7 +77,7 @@ export type Tone = "neutral" | "active" | "done" | "danger";
 const TONES: Record<Tone, string> = {
   neutral: "bg-line/60 text-ink-soft",
   active: "bg-brand-soft text-brand",
-  done: "bg-brand text-paper",
+  done: "bg-accent-soft text-ok",
   danger: "bg-danger/10 text-danger",
 };
 
@@ -119,22 +119,22 @@ export function Stat({
   const styles: Record<Tone, string> = {
     neutral: "border-line bg-surface",
     active: "border-brand/25 bg-brand-soft/70",
-    done: "border-brand/20 bg-brand-soft/40",
+    done: "border-ok/25 bg-accent-soft/60",
     danger: "border-danger/25 bg-danger/5",
   };
 
-  const valueColor = tone === "active" ? "text-brand" : "text-ink";
+  const valueColor = tone === "active" ? "text-brand" : tone === "done" ? "text-ok" : "text-ink";
 
   return (
     <div
-      className={`flex flex-col gap-1 rounded-card border px-3.5 py-3 ${styles[tone]}`}
+      className={`flex flex-col gap-1 rounded-card border px-panel py-stack shadow-card ${styles[tone]}`}
     >
       <span className="flex items-center justify-between gap-2">
         <span className="text-[11px] leading-tight font-semibold tracking-wider text-ink-soft uppercase">
           {label}
         </span>
         {icon ? (
-          <span className="text-ink-soft/70" aria-hidden="true">
+          <span className="text-ink-soft" aria-hidden="true">
             {icon}
           </span>
         ) : null}
@@ -164,8 +164,8 @@ export function SectionTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-end justify-between gap-3">
-      <h2 className="font-display text-xl leading-tight font-semibold text-ink">
+    <div className="flex flex-wrap items-end justify-between gap-stack">
+      <h2 className="font-display text-xl leading-tight font-semibold text-brand">
         {children}
       </h2>
       {action}
@@ -198,7 +198,7 @@ export function EmptyState({
 /* ---------- Campos ---------- */
 
 export const controlClass =
-  "tap w-full rounded-control border border-line bg-surface px-3 py-2 text-base text-ink outline-none transition-colors placeholder:text-ink-soft/70 focus:border-brand disabled:bg-line/40 disabled:text-ink-soft";
+  "tap w-full rounded-control border border-control bg-surface px-3 py-2 text-base text-ink transition-colors placeholder:text-ink-soft focus:border-brand disabled:bg-line/40 disabled:text-ink-soft";
 
 export function Field({
   label,

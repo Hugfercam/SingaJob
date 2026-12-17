@@ -18,16 +18,24 @@
   --color-brand-soft: #e4edf7;
   --color-accent: #029f91;
   --color-accent-soft: #d8efeb;
-  --color-ok: #00786d;
+  --color-accent-ink: #00685f;
+  --color-accent-light: #78ebda;
+  --color-control: #82878e;
+  --color-ok: #00685f;
   --color-warn: #9a3412;
   --color-danger: #991b1b;
 
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino,
     "Times New Roman", serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
-  --radius-card: 0.875rem;
+  --shadow-card: 0 2px 6px rgb(0 44 105 / 0.05), 0 1px 2px rgb(0 44 105 / 0.04);
+  --spacing-panel: 1rem;
+  --spacing-stack: 0.75rem;
+  --default-transition-duration: 160ms;
+
+  --radius-card: 1rem;
   --radius-control: 0.625rem;
 }
 
@@ -43,11 +51,16 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Foco propio: visible, consistente y no el del navegador. */
+  :where(h1, h2, h3).font-display {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* El anillo interior blanco mantiene el foco visible sobre marino. */
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
-    border-radius: 4px;
+    box-shadow: 0 0 0 2px var(--color-surface);
   }
 
   ::selection {
@@ -67,16 +80,6 @@
  */
 .tap {
   min-height: 44px;
-}
-
-/* Radios con nombre propio. Valores literales: Tailwind elimina las variables
- * de tema que no usa y con var() el radio quedaba en cero. */
-.rounded-card {
-  border-radius: 0.875rem;
-}
-
-.rounded-control {
-  border-radius: 0.625rem;
 }
 
 /*
@@ -109,29 +112,11 @@ html[data-density="field"] .chips::-webkit-scrollbar {
   display: none;
 }
 
-/* El trazo de firma solo se anima si el usuario no ha pedido lo contrario. */
-.signature-draw {
-  stroke-dasharray: 400;
-  stroke-dashoffset: 400;
-  animation: sign 900ms ease-out forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .signature-draw {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@keyframes sign {
-  to {
-    stroke-dashoffset: 0;
   }
 }

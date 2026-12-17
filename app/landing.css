@@ -1,0 +1,107 @@
+.sj-progress {
+  height: 100%;
+  background: var(--color-accent);
+  transform-origin: left;
+}
+
+.sj-stage {
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  color: var(--color-ink-soft);
+}
+
+.sj-stage svg {
+  width: 100%;
+}
+
+/* Sin observador o con movimiento reducido queda visible el resultado final. */
+@media (prefers-reduced-motion: no-preference) {
+  .sj-progress {
+    transition: transform 360ms ease;
+  }
+
+  .sj-underline {
+    animation: sj-sweep 600ms 180ms ease-out backwards;
+  }
+
+  .sj-entered:not([data-paper]), .sj-stage {
+    animation: sj-rise 480ms ease-out backwards;
+  }
+
+  .sj-entered[data-paper] {
+    --pen-delay: 400ms;
+    animation: sj-rise 500ms ease-out backwards;
+  }
+
+  .sj-entered[data-paper][aria-hidden] {
+    --pen-delay: 740ms;
+    animation: sj-paper 720ms 160ms cubic-bezier(.22, .76, .25, 1) backwards;
+  }
+
+  .sj-entered[data-paper] .sj-ink, .sj-stage .sj-ink {
+    stroke-dasharray: 1;
+    animation: sj-write 880ms var(--pen-delay, 80ms) ease-in-out backwards;
+  }
+
+  .sj-entered[data-paper] [data-stamp], .sj-stage [data-stamp] {
+    animation: sj-press 340ms calc(var(--pen-delay, 80ms) + 850ms) ease-out backwards;
+  }
+
+  .sj-landing :is(a, button):active {
+    scale: .98;
+  }
+
+  .sj-landing summary span {
+    transition: rotate 180ms ease;
+  }
+}
+
+/* La tarjeta ya está a la vista en escritorio antes de hidratar React. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .sj-landing [data-paper][aria-hidden]:not(.sj-entered) {
+    animation: sj-wait 2s step-end;
+  }
+}
+
+@keyframes sj-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sj-landing a[href="/registro"], .sj-landing button {
+    transition: translate 180ms ease, background-color 180ms ease, scale 120ms ease;
+  }
+
+  .sj-landing a[href="/registro"]:hover, .sj-landing button:hover {
+    translate: 0 -2px;
+  }
+}
+
+@keyframes sj-sweep {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes sj-rise {
+  from { opacity: .35; translate: 0 14px; }
+}
+
+@keyframes sj-paper {
+  from { opacity: 0; transform: translate(60%, -20%) scale(.78) rotate(10deg); }
+  75% { opacity: 1; transform: translate(-2%, 1%) rotate(-1deg); }
+  to { transform: none; }
+}
+
+@keyframes sj-write {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sj-press {
+  from { opacity: 0; transform: scale(1.42) rotate(-8deg); }
+  50% { opacity: 1; transform: scale(.93) rotate(2deg); }
+  75% { transform: scale(1.04); }
+  to { transform: none; }
+}
