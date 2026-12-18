@@ -1,3 +1,4 @@
+import { accessExpiry } from "@/lib/site-retention";
 import { apiError, getActor } from "@/lib/api/auth";
 import { getPrisma } from "@/lib/db";
 import { matchesSender } from "@/lib/offline/owner";
@@ -26,7 +27,7 @@ function scope(actor: Actor, workOrderId: string) {
 
 function trace(actor: Actor, row: { id: string; policyRevision: number; expiresAt: Date }) {
   return { companyId: actor.companyId, actorId: actor.userId, checkId: row.id,
-    revision: row.policyRevision, expiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 30 * 86400000)) };
+    revision: row.policyRevision, expiresAt: accessExpiry(row.expiresAt) };
 }
 
 export async function GET(request: Request, context: Context) {
@@ -55,8 +56,8 @@ export async function GET(request: Request, context: Context) {
     if (rows.length) await tx.sitePrivacyAccess.createMany({
       data: rows.map(row => ({ ...trace(actor, row), kind: "READ_RESULT" as const })),
     });
-    return rows.map(({ id, moment, result, occurredAt, reason, resolution }) =>
-      ({ id, moment, result, occurredAt, reason, resolution }));
+    return rows.map(({ id, moment, result, occurredAt, expiresAt, reason, resolution }) =>
+      ({ id, moment, result, occurredAt, expiresAt, reason, resolution }));
   });
   return reply({ checks });
 }

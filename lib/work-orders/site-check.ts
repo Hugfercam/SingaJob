@@ -16,7 +16,7 @@ export type CheckInput = {
   result: SiteResult; revision: number; referenceAt: number | null; occurredAt: number;
 };
 export type CheckRow = {
-  id: string; moment: SiteMoment; result: SiteResult; occurredAt: string;
+  id: string; moment: SiteMoment; result: SiteResult; occurredAt: string; expiresAt: string;
   reason: SiteReason | null; resolution: SiteResolution | null;
 };
 export type CheckOptions = { start: boolean; end: boolean; revision: number; days: number };

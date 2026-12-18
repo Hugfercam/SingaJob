@@ -1,3 +1,4 @@
+import { accessExpiry } from "@/lib/site-retention";
 import { getActor, apiError } from "@/lib/api/auth";
 import { getPrisma } from "@/lib/db";
 import { matchesSender } from "@/lib/offline/owner";
@@ -14,11 +15,6 @@ function reply(value: object) {
   return Response.json(value, { headers: { "Cache-Control": "private, no-store" } });
 }
 
-// Caducidad operativa de la traza de administración, independiente de los resultados.
-function auditExpiry() {
-  return new Date(Date.now() + 30 * 86400000);
-}
-
 export async function GET(request: Request) {
   const account = await admin(request);
   if (!account) return apiError(403, "Abre la sesión de administración.");
@@ -32,7 +28,7 @@ export async function GET(request: Request) {
       if (!draft) throw new Error("Formato de política desconocido");
       const revision = row?.revision ?? 0;
       await tx.sitePrivacyAccess.create({
-        data: { ...account, kind: "READ_DRAFT", revision, expiresAt: auditExpiry() },
+        data: { ...account, kind: "READ_DRAFT", revision, expiresAt: accessExpiry() },
       });
       return { draft, revision };
     });
@@ -63,7 +59,7 @@ export async function PUT(request: Request) {
           });
       if (!result.count) return false;
       await tx.sitePrivacyAccess.create({
-        data: { ...account, kind: "SAVE_DRAFT", revision: revision + 1, expiresAt: auditExpiry() },
+        data: { ...account, kind: "SAVE_DRAFT", revision: revision + 1, expiresAt: accessExpiry() },
       });
       return true;
     });

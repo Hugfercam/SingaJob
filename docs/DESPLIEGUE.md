@@ -12,7 +12,7 @@
 | Migraciones | 15, versionadas en `prisma/migrations` |
 | Build | `next build` en verde; `postinstall` ya ejecuta `prisma generate` |
 | PWA | Manifest, iconos del logo y botón de instalar en **Más** |
-| Cron / avisos automáticos | **Pendientes**: no hay `vercel.json` todavía, y no hace falta para desplegar |
+| Cron de conservación | [T-041](tasks/T-041-conservacion.md) en vercel.json a las 03:00 UTC. Requiere CRON_SECRET y las tablas de 11.5 y 11.6. Simulación por defecto. |
 
 ## 1. Base de datos de producción (10 minutos)
 
@@ -127,3 +127,30 @@ npx web-push generate-vapid-keys
 - Sin estas variables la app funciona igual: la campana de avisos internos
   sigue, y el interruptor de push aparece como «Configuración no disponible».
 - El push necesita HTTPS y que la PWA esté instalada en iPhone.
+
+## 10. Cron de conservación de comprobaciones (T-041)
+
+`vercel.json` programa `GET /api/cron/conservacion` a las 03:00 UTC. Necesita
+tres variables en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `CRON_SECRET` | Aleatorio de **32 caracteres o más**, sin espacios. Vercel lo envía como `Authorization: Bearer` |
+| `SITE_RETENTION_MODE` | **`simulate`** (no borra nada; solo informa) |
+| `SITE_RETENTION_COMPANY_IDS` | Vacío en simulación (todas las empresas). Para revisar una, su ID exacto; varias separadas por comas |
+
+Genera el secreto así y guárdalo solo en Vercel:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+- Sin `CRON_SECRET` el cron responde **401**.
+- En modo `delete` la lista de empresas **no puede estar vacía**: si lo está, el
+  cron responde 503 y no borra nada.
+- El modo `delete` es irreversible. Mantén `simulate` hasta revisar el informe
+  diario de los registros de Vercel y decidir, empresa por empresa, el plazo de
+  conservación.
+- Solo borra `site_checks` y `site_privacy_access`. La política de cada empresa
+  (`site_policies.enabled`) sigue desactivada y no hay mecanismo para activarla.
+- Detalle completo en [T-041](tasks/T-041-conservacion.md).

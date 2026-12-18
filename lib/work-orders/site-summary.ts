@@ -1,3 +1,4 @@
+import { accessExpiry } from "@/lib/site-retention";
 import { getPrisma } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { activePolicy } from "./site-service";
@@ -24,7 +25,7 @@ export async function auditReads(tx: Prisma.TransactionClient, actor: Actor, row
     data: rows.map(row => ({
       actorId: actor.userId, companyId: actor.companyId, checkId: row.id,
       revision: row.policyRevision, kind: "READ_RESULT" as const,
-      expiresAt: new Date(Math.min(Date.now() + 30 * 86400000, row.expiresAt.getTime())),
+      expiresAt: accessExpiry(row.expiresAt),
     })),
   });
 }

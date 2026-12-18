@@ -1,3 +1,4 @@
+import { resultExpiry } from "@/lib/site-retention";
 import { getPrisma } from "@/lib/db";
 import { parseDraft, policyFields } from "@/lib/site-policy";
 import type { Actor } from "./service";
@@ -36,7 +37,7 @@ export async function saveCheck(actor: Actor, workOrderId: string, status: "IN_P
   const current = await siteFor(actor, workOrderId);
   if (!current) return;
   const occurredAt = new Date(Math.min(check.occurredAt, confirmed.getTime()));
-  const expiresAt = new Date(occurredAt.getTime() + policy.days * 86400000);
+  const expiresAt = resultExpiry(occurredAt, policy.days);
   if (expiresAt <= confirmed) return;
   const referenceAt = current.ref?.validatedAt.getTime();
   const valid = referenceAt && referenceAt === check.referenceAt && referenceAt <= occurredAt.getTime()

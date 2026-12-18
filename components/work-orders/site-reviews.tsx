@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui/primitives";
 import { outcomes, reasons, resolutions, type CheckRow } from "@/lib/work-orders/site-check";
 
@@ -12,6 +12,25 @@ export function SiteReviews({ workOrderId, owner, office }: {
   const [message, setMessage] = useState("");
   const url = "/api/partes/" + workOrderId + "/verificacion";
   const choices = office ? resolutions : reasons;
+
+  useEffect(() => {
+    if (!rows?.length) return;
+    function refresh() {
+      clearTimeout(timer);
+      const now = Date.now();
+      setRows(current => {
+        if (!current) return current;
+        return current.filter(row => Date.parse(row.expiresAt) > now);
+      });
+    }
+    const next = Math.min(...rows.map(row => Date.parse(row.expiresAt)));
+    const timer = setTimeout(refresh, Math.min(86400000, Math.max(0, next - Date.now())));
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [rows]);
 
   async function load(id?: string, choice?: FormDataEntryValue | null) {
     setBusy(true);

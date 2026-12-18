@@ -13,6 +13,7 @@
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-041](tasks/T-041-conservacion.md) — conservación en simulación por defecto. 335 pruebas, tipos, lint y compilación correctos. Sin nueva migración. Pendiente configurar el secreto y verificar el informe antes de valorar el borrado por empresa.
 - [T-040](tasks/T-040-instalacion.md) — acceso directo en Más. 330 pruebas, tipos, lint y compilación correctos. Chrome local sin errores de instalabilidad. Pendiente instalación física en Android y iPhone.
 - [T-039](tasks/T-039-mapa-obras.md) — mapa y avisos. 321 pruebas, tipos, lint y compilación correctos. Sin nueva migración. Pendiente entorno de pruebas, móviles y garantías de T-037.
 - [T-038](tasks/T-038-verificacion-obra.md) — comprobación puntual y revisión. 314 pruebas, lint, tipos, compilación y Prisma correctos. Simulación en Chrome y SQL en memoria. Pendiente validación previa a la activación.

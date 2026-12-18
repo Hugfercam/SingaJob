@@ -126,6 +126,11 @@ export function SitePolicyForm({ owner }: { owner: string }) {
         </Card>
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
           <h2 className="font-display text-xl font-bold text-brand">Conservación y derechos</h2>
+          <p className="text-sm text-ink-soft">
+            Cada resultado deja de estar disponible al vencer su plazo. Los accesos caducan a los 30 días
+            o antes si vence el resultado. Guardar este borrador no cambia los plazos anteriores
+            ni activa el borrado automático.
+          </p>
           <label className="text-sm font-semibold text-ink">
             Plazo propuesto para los resultados, en días
             <input type="number" min={1} max={9999} step={1} className={input} value={draft.days ?? ""}

@@ -182,6 +182,8 @@ sin tener que consultar el panel ni llamar al técnico.
 ## Fases 11.5–11.7 · Verificación puntual en obra — prioridad alta
 
 [11.5](tasks/T-037-privacidad-obra.md) preparada en local el 18 de diciembre de 2026 con verificación desactivada. Pendientes migración y revisión de privacidad y conservación. [11.6](tasks/T-038-verificacion-obra.md) preparada en local con pruebas simuladas y sin activación. [11.7](tasks/T-039-mapa-obras.md) preparada en local sin migración adicional. Pendientes despliegue, prueba física y garantías previas a la activación.
+
+[Conservación y borrado](tasks/T-041-conservacion.md) preparados en local con simulación por defecto y autorización separada por empresa.
 El objetivo es comunicar al encargado si el móvil estaba cerca de la obra al
 iniciar o finalizar el parte. Se excluyen el seguimiento continuo, la captura
 en segundo plano y el historial de desplazamientos.

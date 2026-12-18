@@ -364,3 +364,13 @@ mantienen la comprobación de sesión. La oferta nativa se captura al inicio
 y se conserva en memoria mientras se navega. Solo el usuario la dispara.
 La tarjeta ofrece instrucciones cuando falta el evento y distingue la
 aceptación de la confirmación. Ver T-040.
+
+## D-025 — Caducidad y eliminación de comprobaciones
+
+Cada resultado conserva su vencimiento original. La consulta termina al
+vencer, aunque el proceso diario de eliminación se retrase. Las trazas
+caducan como máximo a los 30 días y nunca después del resultado asociado.
+La tarea empieza en simulación para poder revisar el impacto antes de
+autorizar expresamente empresas. Un borrador de política no puede habilitar
+borrados. La separación evita activar una operación irreversible al editar
+el formulario. Ver [T-041](tasks/T-041-conservacion.md).
