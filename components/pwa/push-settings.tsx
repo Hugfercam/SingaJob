@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { NoticeError, noticeMessage, noticeRequest } from "@/lib/notice-request";
 import { device, runningAsApp } from "@/lib/pwa-install";
 import { Button, Card } from "@/components/ui/primitives";
 
@@ -9,7 +10,7 @@ const descriptions = {
   unavailable: "Este navegador no admite avisos del sistema. Puedes consultarlos en la campana.",
   install: "Para recibir avisos en iPhone o iPad, añade SignaJob a la pantalla de inicio y ábrela desde su icono.",
   denied: "Permite las notificaciones de SignaJob en los ajustes del dispositivo. La campana sigue disponible.",
-  pending: "Los avisos del sistema aún no están disponibles. Puedes consultar la campana.",
+  pending: "Falta configurar los avisos móviles en el servidor de SignaJob. Puedes consultar la campana.",
   offline: "Conéctate a internet para gestionar los avisos.",
   error: "No pudimos comprobar los avisos. Revisa la conexión y vuelve a intentarlo.",
   off: "Activa las notificaciones que has elegido para el móvil, incluso con la aplicación cerrada.",
@@ -19,17 +20,33 @@ const descriptions = {
 type State = keyof typeof descriptions;
 
 async function request(owner: string, action: string, data = {}) {
-  const response = await fetch("/api/avisos/push", {
-    method: "POST", cache: "no-store", signal: AbortSignal.timeout(12000),
+  const response = await noticeRequest("/api/avisos/push", {
+    method: "POST", signal: AbortSignal.timeout(20000),
     headers: { "Content-Type": "application/json", "X-SignaJob-Owner": owner },
     body: JSON.stringify({ action, ...data }),
-  });
-  if (!response.ok) throw new Error();
+  }, action === "status");
   return await response.json() as { active: boolean; publicKey: string | null };
+}
+
+async function readyWorker() {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new NoticeError(
+          "La aplicación aún no está lista para recibir avisos. Ciérrala y vuelve a abrirla con conexión."
+        )), 15000);
+      }),
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export function PushSettings({ owner }: { owner: string }) {
   const [state, setState] = useState<State>("loading");
+  const [detail, setDetail] = useState("");
   const key = useRef<string | null>(null);
   const version = useRef(0);
   const saving = useRef(false);
@@ -44,17 +61,16 @@ export function PushSettings({ owner }: { owner: string }) {
     if (!navigator.onLine) return setState("offline");
     if (Notification.permission === "denied") return setState("denied");
     try {
-      const registration = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<never>((_, reject) => window.setTimeout(reject, 5000)),
-      ]);
+      const registration = await readyWorker();
       const subscription = await registration.pushManager.getSubscription();
       const result = await request(owner, "status", { endpoint: subscription?.endpoint });
       if (token !== version.current) return;
       key.current = result.publicKey;
       setState(result.active ? "on" : result.publicKey ? "off" : "pending");
-    } catch {
-      if (token === version.current) setState("error");
+    } catch (error) {
+      if (token !== version.current) return;
+      setDetail(noticeMessage(error, descriptions.error));
+      setState("error");
     }
   }, [owner]);
 
@@ -82,7 +98,7 @@ export function PushSettings({ owner }: { owner: string }) {
     try {
       if (state === "on") {
         await request(owner, "disable");
-        const { pushManager } = await navigator.serviceWorker.ready;
+        const { pushManager } = await readyWorker();
         const subscription = await pushManager.getSubscription();
         await subscription?.unsubscribe();
         setState(key.current ? "off" : "pending");
@@ -90,7 +106,7 @@ export function PushSettings({ owner }: { owner: string }) {
       }
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return setState(permission === "denied" ? "denied" : "off");
-      const { pushManager } = await navigator.serviceWorker.ready;
+      const { pushManager } = await readyWorker();
       const previous = await pushManager.getSubscription();
       const status = await request(owner, "status", { endpoint: previous?.endpoint });
       if (status.active) return setState("on");
@@ -102,7 +118,8 @@ export function PushSettings({ owner }: { owner: string }) {
       });
       await request(owner, "enable", { subscription, publicKey: status.publicKey });
       setState("on");
-    } catch {
+    } catch (error) {
+      setDetail(noticeMessage(error, "El dispositivo no pudo actualizar la suscripción. Comprueba el permiso de notificaciones."));
       setState(Notification.permission === "denied" ? "denied" : "error");
     } finally {
       saving.current = false;
@@ -120,13 +137,13 @@ export function PushSettings({ owner }: { owner: string }) {
         </span>
         <h3 className="font-semibold text-ink">Avisos en este dispositivo</h3>
       </div>
-      <p role="status" className="text-sm leading-relaxed text-ink-soft">{descriptions[state]}</p>
+      <p role="status" className="text-sm leading-relaxed text-ink-soft">{state === "error" ? detail : descriptions[state]}</p>
       {(state === "on" || state === "off") && (
         <Button type="button" variant={state === "on" ? "secondary" : "primary"} onClick={toggle}>
           {state === "on" ? "Desactivar avisos" : "Activar avisos"}
         </Button>
       )}
-      {state === "error" && <Button type="button" variant="secondary" onClick={check}>Reintentar</Button>}
+      {state === "error" && <Button type="button" variant="secondary" onClick={() => { setState("loading"); void check(); }}>Reintentar</Button>}
     </Card>
   );
 }

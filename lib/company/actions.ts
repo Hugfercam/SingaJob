@@ -4,13 +4,16 @@ import { revalidatePath } from "next/cache";
 
 import { requireRole } from "@/lib/auth/guards";
 import { getPrisma } from "@/lib/db";
+import { parseCommercial } from "./commercial";
+import { validColor } from "./brand";
+import { logoUrl, optimizeLogo } from "./logo";
 import { readField } from "@/lib/forms";
 import { Role } from "@/lib/generated/prisma/client";
 
 const MAX_NAME = 120;
 const MAX_LINE = 160;
 
-export type CompanyState = { error: string } | { ok: true } | null;
+export type CompanyState = { error: string } | { ok: true; logo?: string | null } | null;
 
 /**
  * Datos de la empresa que aparecen en el albarán.
@@ -41,9 +44,42 @@ export async function updateCompany(
     return { error: `La dirección no puede pasar de ${MAX_LINE} caracteres.` };
   }
 
+  let commercial;
+  if (formData.has("commercial")) {
+    const field = (key: string) => readField(formData, key);
+    const defaults = parseCommercial({
+      validityDays: field("validityDays"), payment: field("payment"),
+      warranty: field("warranty"), thanks: field("thanks"), footer: field("footer"),
+    });
+    if (!defaults) return { error: "Revisa los días de validez y la longitud de los textos comerciales." };
+    commercial = { upsert: { create: defaults, update: defaults } };
+  }
+
+  let logo: Uint8Array<ArrayBuffer> | null | undefined;
+  let brand;
+  if (formData.has("brand")) {
+    const primary = readField(formData, "primary").toUpperCase();
+    const secondary = readField(formData, "secondary").toUpperCase();
+    if (!validColor(primary) || !validColor(secondary)) {
+      return { error: "Revisa los dos colores de marca." };
+    }
+    const file = formData.get("logo");
+    if (file !== null) {
+      if (typeof file === "string" || formData.has("removeLogo")) return { error: "Logotipo no válido." };
+      logo = await optimizeLogo(file);
+      if (!logo) return { error: "No se pudo procesar el logotipo. Usa una imagen PNG, JPEG o WebP más pequeña." };
+    } else if (formData.get("removeLogo") === "yes") {
+      logo = null;
+    }
+    const changes = { primary, secondary, ...(logo !== undefined ? { logo } : {}) };
+    brand = { upsert: { create: changes, update: changes } };
+  }
+
   await getPrisma().company.update({
     where: { id: auth.company.id },
     data: {
+      ...(commercial ? { commercial } : {}),
+      ...(brand ? { brand } : {}),
       name,
       cif: cif || null,
       address: address || null,
@@ -53,7 +89,8 @@ export async function updateCompany(
 
   revalidatePath("/mas/empresa");
   revalidatePath("/mas");
+  if (commercial) revalidatePath("/presupuestos/nuevo");
   revalidatePath("/panel");
 
-  return { ok: true };
+  return logo === undefined ? { ok: true } : { ok: true, logo: logo ? logoUrl(logo) : null };
 }

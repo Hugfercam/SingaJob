@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { buttonClass, controlClass, Field } from "@/components/ui/primitives";
+import { limits } from "@/lib/company/commercial";
 import { createQuote, type QuoteFormState } from "@/lib/quotes/actions";
 
 const initialState: QuoteFormState = null;
@@ -13,15 +14,21 @@ type ProjectOption = { id: string; name: string; clientId: string };
 /** Alta de presupuesto: cliente, obra opcional, título, validez e IVA. */
 export function QuoteForm({
   clients,
+  initialTerms = "",
+  initialValidity = "",
   initialClientId,
   initialProjectId,
   projects,
 }: {
   clients: ClientOption[];
+  initialTerms?: string;
+  initialValidity?: string;
   initialClientId?: string;
   initialProjectId?: string;
   projects: ProjectOption[];
 }) {
+  const [terms, setTerms] = useState(initialTerms);
+  const [validity, setValidity] = useState(initialValidity);
   const [state, formAction, pending] = useActionState(
     createQuote,
     initialState,
@@ -103,6 +110,8 @@ export function QuoteForm({
             id="validUntil"
             name="validUntil"
             type="date"
+            value={validity}
+            onChange={event => setValidity(event.target.value)}
             className={controlClass + " min-w-0"}
           />
         </Field>
@@ -119,6 +128,19 @@ export function QuoteForm({
           />
         </Field>
       </div>
+
+      <Field label="Condiciones del presupuesto" htmlFor="terms"
+        hint="Puedes editar o borrar estos textos y la fecha para este presupuesto. No cambia la configuración de empresa.">
+        <textarea id="terms" name="terms" rows={terms ? 6 : 3} maxLength={limits.terms}
+          className={controlClass + " min-w-0"} value={terms} onChange={event => setTerms(event.target.value)}
+          placeholder="Forma de pago y garantías (opcional)" />
+      </Field>
+      {(terms !== initialTerms || validity !== initialValidity) && (
+        <button type="button" className={buttonClass({ variant: "ghost", className: "self-start" })}
+          disabled={pending} onClick={() => { setTerms(initialTerms); setValidity(initialValidity); }}>
+          Restaurar condiciones y fecha iniciales
+        </button>
+      )}
 
       {state?.error ? (
         <p

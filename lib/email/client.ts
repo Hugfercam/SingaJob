@@ -45,6 +45,7 @@ export async function sendEmail({
     };
   }
 
+  const files = content.inline ? [...(attachments ?? []), content.inline] : attachments;
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -58,7 +59,7 @@ export async function sendEmail({
         subject: content.subject,
         html: content.html,
         text: content.text,
-        ...(attachments && attachments.length > 0 ? { attachments } : {}),
+        ...(files?.length ? { attachments: files } : {}),
         ...(process.env.EMAIL_REPLY_TO
           ? { reply_to: process.env.EMAIL_REPLY_TO }
           : {}),

@@ -1,3 +1,4 @@
+import { issuerSelect } from "./brand";
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { quoteTotals } from "@/lib/quotes/domain";
@@ -32,6 +33,8 @@ export async function buildQuote({
       id: true,
       number: true,
       title: true,
+      thanks: true,
+      footer: true,
       status: true,
       validUntil: true,
       taxRate: true,
@@ -43,7 +46,7 @@ export async function buildQuote({
       },
       project: { select: { name: true } },
       company: {
-        select: { name: true, cif: true, address: true, phone: true },
+        select: issuerSelect,
       },
       lines: {
         orderBy: { createdAt: "asc" },
@@ -72,6 +75,9 @@ export async function buildQuote({
 
   return {
     data: {
+      thanks: quote.thanks,
+      footer: quote.footer,
+      brand: quote.company.brand,
       companyName: quote.company.name,
       companyCif: quote.company.cif,
       companyAddress: quote.company.address,

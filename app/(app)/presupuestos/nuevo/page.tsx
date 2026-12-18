@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { QuoteForm } from "@/components/quotes/quote-form";
+import { getPrisma } from "@/lib/db";
+import { quoteTerms, suggestedValidity } from "@/lib/company/commercial";
 import { requireRole } from "@/lib/auth/guards";
 import { listClientOptions, listProjectOptions } from "@/lib/clients/queries";
 import { Role } from "@/lib/generated/prisma/client";
@@ -19,9 +21,13 @@ export default async function NewQuotePage({ searchParams }: {
   const { cliente, obra } = await searchParams;
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
 
-  const [clients, projects] = await Promise.all([
+  const [clients, projects, defaults] = await Promise.all([
     listClientOptions(company.id),
     listProjectOptions(company.id),
+    getPrisma().commercialDefaults.findUnique({
+      where: { companyId: company.id },
+      select: { validityDays: true, payment: true, warranty: true },
+    }),
   ]);
 
   return (
@@ -45,6 +51,8 @@ export default async function NewQuotePage({ searchParams }: {
         </p>
       ) : (
         <QuoteForm
+          initialTerms={quoteTerms(defaults)}
+          initialValidity={suggestedValidity(defaults?.validityDays)}
           clients={clients}
           initialClientId={cliente}
           initialProjectId={obra}

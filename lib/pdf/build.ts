@@ -1,3 +1,4 @@
+import { issuerSelect } from "./brand";
 import { readAttachmentFile } from "@/lib/attachments/storage";
 import { getPrisma } from "@/lib/db";
 import { attachmentKindLabel } from "@/lib/domain/attachments";
@@ -51,6 +52,8 @@ export async function buildAlbaran({
     select: {
       id: true,
       title: true,
+      thanks: true,
+      footer: true,
       status: true,
       fieldsSnapshot: true,
       values: true,
@@ -62,7 +65,7 @@ export async function buildAlbaran({
       assignedTo: { select: { name: true } },
       createdBy: { select: { name: true } },
       company: {
-        select: { name: true, cif: true, address: true, phone: true },
+        select: issuerSelect,
       },
       attachments: {
         orderBy: { createdAt: "asc" },
@@ -122,6 +125,9 @@ export async function buildAlbaran({
   }
 
   const data: AlbaranData = {
+    thanks: workOrder.thanks,
+    footer: workOrder.footer,
+    brand: workOrder.company.brand,
     companyName: workOrder.company.name,
     companyCif: workOrder.company.cif,
     companyAddress: workOrder.company.address,

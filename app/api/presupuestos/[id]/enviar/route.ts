@@ -1,3 +1,4 @@
+import { readDocumentNote } from "@/lib/email/document-note";
 import { apiError, getActor } from "@/lib/api/auth";
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
@@ -13,7 +14,7 @@ import { renderQuote } from "@/lib/pdf/render";
  * refleja lo que ha pasado de verdad, sin que nadie lo marque a mano.
  */
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const actor = await getActor();
@@ -21,6 +22,9 @@ export async function POST(
   if (!actor) {
     return apiError(401, "Tu sesión ha caducado. Vuelve a entrar.");
   }
+
+  const note = await readDocumentNote(request);
+  if (note === null) return apiError(400, "Revisa el mensaje del correo. Admite hasta 600 caracteres.");
 
   const { id } = await params;
   const built = await buildQuote({ companyId: actor.companyId, quoteId: id });
@@ -52,7 +56,13 @@ export async function POST(
   const result = await sendEmail({
     to: built.clientEmail,
     content: quoteEmail({
+      note,
       companyName: built.data.companyName,
+      companyPhone: built.data.companyPhone,
+      companyAddress: built.data.companyAddress,
+      brand: built.data.brand,
+      thanks: built.data.thanks,
+      footer: built.data.footer,
       clientName: built.clientName,
       title: built.data.title,
       number: built.data.number,

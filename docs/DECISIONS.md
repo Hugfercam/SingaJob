@@ -374,3 +374,21 @@ La tarea empieza en simulación para poder revisar el impacto antes de
 autorizar expresamente empresas. Un borrador de política no puede habilitar
 borrados. La separación evita activar una operación irreversible al editar
 el formulario. Ver [T-041](tasks/T-041-conservacion.md).
+
+## D-026 — Marca comercial por empresa
+
+Una relación opcional uno a uno separa la imagen de las consultas habituales
+de Company. El editor usa iniciales y colores de SignaJob en ausencia de marca.
+La acción de administración guarda la identidad y su marca en una escritura
+anidada con el ID de sesión. El PNG optimizado permanece en PostgreSQL, sin URL
+pública ni almacenamiento adicional. La lectura explícita de la marca se limita
+por ahora al editor. Ver [T-044](tasks/T-044-marca.md).
+
+## D-027 — Condiciones propias de cada documento
+
+Las condiciones de empresa son sugerencias para el alta. El presupuesto
+conserva el texto y la fecha elegidos, incluso cuando se dejan vacíos.
+Presupuestos y partes guardan su propio agradecimiento y pie. Los partes
+convertidos usan los textos vigentes al crear el parte. La reimpresión respeta
+esos valores, aunque el emisor y su marca visual sigan actualizándose. Así se
+evita aplicar condiciones nuevas a documentos anteriores. Ver [T-046](tasks/T-046-condiciones.md).

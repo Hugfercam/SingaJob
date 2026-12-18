@@ -1,5 +1,7 @@
 "use server";
 
+import { closingCopy, closingSelect, limits } from "@/lib/company/commercial";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -29,6 +31,8 @@ export async function createQuote(
   const clientId = readField(formData, "clientId");
   const projectId = readField(formData, "projectId");
   const title = readField(formData, "title");
+  const terms = readField(formData, "terms").replace(/\r\n?/g, "\n");
+  if (terms.length > limits.terms) return { error: "Las condiciones no pueden superar 1500 caracteres." };
   const validUntilRaw = readField(formData, "validUntil");
   const taxRateRaw = readField(formData, "taxRate") || "21";
 
@@ -55,7 +59,9 @@ export async function createQuote(
   if (validUntilRaw) {
     const parsed = new Date(`${validUntilRaw}T23:59:59`);
 
-    if (Number.isNaN(parsed.getTime())) {
+    const calendar = new Date(validUntilRaw + "T00:00:00Z");
+    if (Number.isNaN(parsed.getTime()) || Number.isNaN(calendar.getTime()) ||
+        calendar.toISOString().slice(0, 10) !== validUntilRaw) {
       return { error: "Esa fecha de validez no es válida." };
     }
 
@@ -66,7 +72,7 @@ export async function createQuote(
 
   const client = await prisma.client.findFirst({
     where: { id: clientId, ...tenantScope(auth.company.id) },
-    select: { id: true },
+    select: { id: true, company: { select: { commercial: { select: closingSelect } } } },
   });
 
   if (!client) {
@@ -88,30 +94,33 @@ export async function createQuote(
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const number = await nextQuoteNumber(auth.company.id);
 
+    let created;
     try {
-      const created = await prisma.quote.create({
+      created = await prisma.quote.create({
         data: {
+          ...closingCopy(client.company?.commercial),
           companyId: auth.company.id,
           clientId: client.id,
           projectId: projectId || null,
           number,
           title,
           validUntil,
+          terms: terms || null,
           taxRate,
           createdById: auth.user.id,
         },
         select: { id: true },
       });
-
-      revalidatePath("/presupuestos");
-      redirect(`/presupuestos/${created.id}`);
     } catch (error) {
       if (!isUniqueViolation(error)) {
         console.error("Presupuesto: no se pudo crear", error);
 
         return { error: "No se pudo crear el presupuesto. Inténtalo de nuevo." };
       }
+      continue;
     }
+    revalidatePath("/presupuestos");
+    redirect(`/presupuestos/${created.id}`);
   }
 
   return { error: "No se pudo asignar número al presupuesto. Prueba otra vez." };
@@ -276,6 +285,7 @@ export async function convertQuoteToWorkOrder(formData: FormData): Promise<void>
       title: true,
       status: true,
       convertedWorkOrderId: true,
+      company: { select: { commercial: { select: closingSelect } } },
       lines: {
         select: {
           kind: true,
@@ -303,6 +313,7 @@ export async function convertQuoteToWorkOrder(formData: FormData): Promise<void>
   const workOrder = await prisma.workOrder.create({
     data: {
       companyId: auth.company.id,
+      ...closingCopy(quote.company?.commercial),
       clientId: quote.clientId,
       projectId: quote.projectId,
       title: quote.title,

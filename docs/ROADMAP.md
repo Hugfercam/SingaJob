@@ -122,6 +122,36 @@ presupuestos y albaranes con su logotipo, colores corporativos, pie de página
 y condiciones comerciales. Ampliar la vista previa de Empresa para comprobar
 el resultado antes de guardar. Pendiente de diseño e implementación, sin fecha.
 
+### Fase 12.1 · Centro de identidad corporativa
+
+[T-043](tasks/T-043-identidad-corporativa.md) preparada en local. Resumen de
+datos, acceso al primer campo pendiente y alternancia entre edición y ejemplos
+en móvil. La personalización continúa en la fase siguiente.
+
+### Fase 12.2 · Marca de empresa
+
+[T-044](tasks/T-044-marca.md) preparada en local. Logotipo y dos colores con
+paletas y vista previa. Pendiente aplicar la migración antes del despliegue.
+La aplicación de la marca a los PDF continúa en la fase siguiente.
+
+### Fase 12.3 · PDF con identidad corporativa
+
+[T-045](tasks/T-045-pdf-marca.md) implementada en local. Descargas y adjuntos
+usan la identidad guardada cuando se genera cada documento. Requiere la
+tabla de la 12.2. Sin nueva migración.
+
+### Fase 12.4 · Condiciones comerciales
+
+[T-046](tasks/T-046-condiciones.md) preparada en local. Pago, garantías y
+validez editables en el alta del presupuesto. Agradecimiento y pie en ambos
+PDF. Pendiente aplicar la migración de 12.4 después de la de 12.2.
+
+### Fase 12.5 · Correos comerciales
+
+[T-047](tasks/T-047-correo-marca.md) preparada en local. Marca y firma de
+empresa en presupuestos y albaranes, con nota opcional por envío. Sin nueva
+migración. Pendiente comprobar entrega en buzones de prueba.
+
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 
 - **Fase 9.** Experiencia móvil del técnico. Listado y ejecución de partes,

@@ -13,6 +13,12 @@
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-047](tasks/T-047-correo-marca.md) — 12.5 en local. 361 pruebas, lint y compilación correctos. Envío simulado. Verificar migraciones de 12.2 y 12.4 antes de publicar y probar la recepción real.
+- [T-046](tasks/T-046-condiciones.md) — 12.4 preparada en local. 355 pruebas, lint y compilación correctos. Verificar en Neon las migraciones 12.2 y 12.4 antes de publicar y probar con cuenta de ensayo.
+- [T-045](tasks/T-045-pdf-marca.md) — PDF con marca en local. 348 pruebas, lint y compilación correctos. Verificar la migración de 12.2 en Neon antes de desplegar. Pendiente prueba integrada.
+- [T-044](tasks/T-044-marca.md) — marca por empresa en local. 346 pruebas y compilación correctas. Migración 20261219001000_company_brand probada en memoria y pendiente en Neon. PDF reales para la 12.3.
+- [T-043](tasks/T-043-identidad-corporativa.md) — fase 12.1 implementada en local. 340 pruebas, lint y compilación correctos. Pendiente validación con cuenta de prueba. Siguiente propuesta, logotipo y colores por empresa.
+- [T-042](tasks/T-042-avisos-movil.md) — fallo al cargar las dos tarjetas de Más. Diagnóstico y reintentos preparados en local. Pendiente identificar la respuesta del despliegue y comprobar el alta en Android.
 - [T-041](tasks/T-041-conservacion.md) — conservación en simulación por defecto. 335 pruebas, tipos, lint y compilación correctos. Sin nueva migración. Pendiente configurar el secreto y verificar el informe antes de valorar el borrado por empresa.
 - [T-040](tasks/T-040-instalacion.md) — acceso directo en Más. 330 pruebas, tipos, lint y compilación correctos. Chrome local sin errores de instalabilidad. Pendiente instalación física en Android y iPhone.
 - [T-039](tasks/T-039-mapa-obras.md) — mapa y avisos. 321 pruebas, tipos, lint y compilación correctos. Sin nueva migración. Pendiente entorno de pruebas, móviles y garantías de T-037.

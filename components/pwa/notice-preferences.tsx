@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { noticeMessage, noticeRequest } from "@/lib/notice-request";
 import { Button, Card } from "@/components/ui/primitives";
 import { defaults, type NoticeEvent, type Preferences } from "@/lib/work-orders/notice-preferences";
 
@@ -22,18 +23,19 @@ export function NoticePreferences({ owner, technician }: { owner: string; techni
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const timeout = window.setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), 20000);
     let disposed = false;
     async function load() {
       try {
-        const response = await fetch(endpoint, {
-          cache: "no-store", headers: { "X-SignaJob-Owner": owner }, signal: controller.signal,
-        });
-        if (!response.ok) throw new Error();
+        const response = await noticeRequest(endpoint, {
+          headers: { "X-SignaJob-Owner": owner }, signal: controller.signal,
+        }, true);
         const { preferences } = await response.json();
         if (!disposed) setPrefs(preferences ?? defaults(Intl.DateTimeFormat().resolvedOptions().timeZone));
-      } catch {
-        if (!disposed) setMessage("No se pudieron cargar tus preferencias. Comprueba la conexión y la sesión.");
+      } catch (error) {
+        if (!disposed) setMessage(noticeMessage(error, "No se pudieron leer tus preferencias. Recarga la aplicación."));
+      } finally {
+        window.clearTimeout(timeout);
       }
     }
     void load();
@@ -54,15 +56,14 @@ export function NoticePreferences({ owner, technician }: { owner: string; techni
     setSaving(true);
     setMessage("");
     try {
-      const response = await fetch(endpoint, {
+      await noticeRequest(endpoint, {
         method: "PUT", headers: { "Content-Type": "application/json", "X-SignaJob-Owner": owner },
         body: JSON.stringify(prefs), signal: AbortSignal.timeout(12000),
       });
-      if (!response.ok) throw new Error();
       setDirty(false);
       setMessage("Preferencias guardadas para los próximos avisos.");
-    } catch {
-      setMessage("No se pudieron guardar los cambios. Revisa la conexión y vuelve a intentarlo.");
+    } catch (error) {
+      setMessage(noticeMessage(error, "No se pudieron guardar los cambios. Vuelve a intentarlo."));
     } finally {
       setSaving(false);
     }

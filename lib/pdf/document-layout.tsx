@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "@react-pdf/renderer";
+import type { DocumentTheme } from "./brand";
+import { Image as PdfImage, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { QuotePdfData } from "./quote";
 
 export const navy = "#002C69";
@@ -34,19 +35,20 @@ export const styles = StyleSheet.create({
 
 type Company = Pick<QuotePdfData, "companyName" | "companyAddress" | "companyCif" | "companyPhone" | "title">;
 
-export function Heading({ data, number, issued }: { data: Company; number?: string; issued: Date }) {
-  const color = number ? navy : green;
+export function Heading({ data, number, issued, theme }: { theme: DocumentTheme; data: Company; number?: string; issued: Date }) {
+  const color = theme.heading;
   return (
     <View wrap={false}>
-      <View style={[styles.header, { borderBottomColor: color }]}>
+      <View style={[styles.header, { borderBottomColor: theme.accent }]}>
         <View style={{ flex: 1 }}>
+          {theme.logo && <PdfImage src={theme.logo} cache={false} style={{ width: 120, height: 46, objectFit: "contain", objectPosition: "left center", marginBottom: 7 }} />}
           <Text style={[styles.company, { color }]}>{data.companyName}</Text>
           {data.companyCif && <Text style={styles.small}>CIF {data.companyCif}</Text>}
           {data.companyAddress && <Text style={styles.small}>{data.companyAddress}</Text>}
           {data.companyPhone && <Text style={styles.small}>Tel. {data.companyPhone}</Text>}
         </View>
         <View style={{ textAlign: "right", width: 182 }}>
-          <Text style={[styles.label, { color, fontSize: 10 }]}>{number ? "Presupuesto" : "Albarán de trabajo"}</Text>
+          <Text style={[styles.label, { color, fontSize: 10 }, theme.custom ? { ...theme.fill, padding: 8, borderRadius: 3, textAlign: "center" } : {}]}>{number ? "Presupuesto" : "Albarán de trabajo"}</Text>
           {number && <Text style={styles.name}>Nº {number}</Text>}
           <Text style={styles.small}>Fecha de emisión · {date.format(issued)}</Text>
         </View>
@@ -56,10 +58,10 @@ export function Heading({ data, number, issued }: { data: Company; number?: stri
   );
 }
 
-export function Lines({ lines, color }: { lines: QuotePdfData["lines"]; color: string }) {
+export function Lines({ lines, theme }: { lines: QuotePdfData["lines"]; theme: DocumentTheme }) {
   return (
     <View>
-      <View minPresenceAhead={28} style={[styles.row, { backgroundColor: color, color: "white", fontFamily: bold, fontSize: 9 }]}>
+      <View minPresenceAhead={28} style={[styles.row, { ...theme.fill, fontFamily: bold, fontSize: 9 }]}>
         <Text style={{ flex: 1 }}>Descripción</Text>
         <Text style={styles.quantity}>Cant.</Text>
         <Text style={styles.amount}>Precio unitario</Text>
@@ -77,10 +79,23 @@ export function Lines({ lines, color }: { lines: QuotePdfData["lines"]; color: s
   );
 }
 
-export function Footer({ text }: { text: string }) {
+export function Thanks({ message, theme }: { message: string; theme: DocumentTheme }) {
   return (
-    <View style={styles.footer} fixed>
-      <Text style={{ width: "82%" }}>{text}</Text>
+    <View wrap={false} style={{ marginTop: 16, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 4, backgroundColor: "#F7F5F0" }}>
+      <Text style={{ textAlign: "center", fontFamily: bold, color: theme.heading }}>{message}</Text>
+    </View>
+  );
+}
+
+export function Footer({ text, theme, customText }: {
+  text: string; theme: DocumentTheme; customText?: string | null;
+}) {
+  return (
+    <View style={[styles.footer, theme.custom ? { borderTopColor: theme.accent, borderTopWidth: 2 } : {}]} fixed>
+      <View style={{ width: "82%" }}>
+        {customText && <Text style={{ fontFamily: bold, color: theme.heading, marginBottom: 3 }}>{customText}</Text>}
+        <Text>{text}</Text>
+      </View>
       <Text render={({ pageNumber, totalPages }) => `Pág. ${pageNumber} / ${totalPages}`} />
     </View>
   );

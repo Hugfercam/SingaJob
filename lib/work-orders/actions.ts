@@ -1,5 +1,7 @@
 "use server";
 
+import { closingCopy, closingSelect } from "@/lib/company/commercial";
+
 import { randomUUID } from "node:crypto";
 import { publishAssignment } from "./notices";
 import { revalidatePath } from "next/cache";
@@ -53,7 +55,7 @@ export async function createWorkOrder(
 
   const client = await prisma.client.findFirst({
     where: { id: clientId, ...tenantScope(auth.company.id) },
-    select: { id: true },
+    select: { id: true, company: { select: { commercial: { select: closingSelect } } } },
   });
 
   if (!client) {
@@ -114,6 +116,7 @@ export async function createWorkOrder(
   const assignmentKey = assignee ? randomUUID() : null;
   const created = await prisma.workOrder.create({
     data: {
+      ...closingCopy(client.company?.commercial),
       companyId: auth.company.id,
       clientId: client.id,
       projectId: project?.id ?? null,

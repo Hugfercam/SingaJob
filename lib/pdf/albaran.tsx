@@ -1,7 +1,11 @@
+import { documentTheme, type PdfBrand } from "./brand";
 import { Document, Image as PdfImage, Page, Text, View } from "@react-pdf/renderer";
-import { Footer, green, Heading, Lines, styles, time } from "./document-layout";
+import { Footer, Thanks, green, Heading, Lines, styles, time } from "./document-layout";
 
 export type AlbaranData = {
+  thanks?: string | null;
+  footer?: string | null;
+  brand?: PdfBrand | null;
   companyName: string;
   companyCif: string | null;
   companyAddress: string | null;
@@ -42,20 +46,21 @@ export type AlbaranData = {
 };
 
 export function AlbaranDocument({ data }: { data: AlbaranData }) {
+  const theme = documentTheme(data.brand, green);
   return (
     <Document title={`Albarán ${data.title}`} author={data.companyName}>
-      <Page size="A4" style={styles.page}>
-        <Heading data={data} issued={data.documentDate} />
+      <Page size="A4" style={data.footer ? [styles.page, { paddingBottom: 92 }] : styles.page}>
+        <Heading theme={theme} data={data} issued={data.documentDate} />
         <View style={styles.info} wrap={false}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.label}>Cliente</Text>
+            <Text style={[styles.label, theme.label]}>Cliente</Text>
             <Text style={styles.name}>{data.clientName}</Text>
             {data.clientAddress && <Text style={styles.small}>{data.clientAddress}</Text>}
             {data.clientPhone && <Text style={styles.small}>Tel. {data.clientPhone}</Text>}
             {data.projectName && <Text style={styles.small}>Obra · {data.projectName}</Text>}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.label}>Trabajo</Text>
+            <Text style={[styles.label, theme.label]}>Trabajo</Text>
             {data.technicianName && <Text style={styles.name}>{data.technicianName}</Text>}
             {data.startedAt && <Text style={styles.small}>Inicio · {time.format(data.startedAt)}</Text>}
             {data.completedAt && <Text style={styles.small}>Fin · {time.format(data.completedAt)}</Text>}
@@ -64,7 +69,7 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
 
         {data.fields.length > 0 && (
           <View>
-            <Text style={styles.section} minPresenceAhead={32}>Parte de trabajo</Text>
+            <Text style={[styles.section, theme.label]} minPresenceAhead={32}>Parte de trabajo</Text>
             {data.fields.map((field, index) => (
               <View key={index} style={{ marginBottom: 6 }}>
                 <Text style={styles.name} minPresenceAhead={15}>{field.label}</Text>
@@ -80,10 +85,10 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
 
         {data.lines.length > 0 && (
           <View>
-            <Text style={styles.section} minPresenceAhead={54}>Materiales y mano de obra</Text>
-            <Lines lines={data.lines} color={green} />
+            <Text style={[styles.section, theme.label]} minPresenceAhead={54}>Materiales y mano de obra</Text>
+            <Lines lines={data.lines} theme={theme} />
             {data.linesTotal && (
-              <View wrap={false} style={[styles.total, { backgroundColor: green }]}>
+              <View wrap={false} style={[styles.total, theme.fill]}>
                 <Text>Total</Text><Text>{data.linesTotal}</Text>
               </View>
             )}
@@ -94,7 +99,7 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
           <View>
             {data.photos.map((photo, index) => index % 3 === 0 && (
               <View key={photo.id} wrap={false}>
-                {index === 0 && <Text style={styles.section}>Fotos ({data.photos.length})</Text>}
+                {index === 0 && <Text style={[styles.section, theme.label]}>Fotos ({data.photos.length})</Text>}
                 <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
                   {data.photos.slice(index, index + 3).map((item) => (
                     <PdfImage key={item.id} style={{ width: 169, height: 106, objectFit: "contain", backgroundColor: "#F4F7FA" }} src={item.bytes} />
@@ -107,7 +112,7 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
 
         {data.signatures.length > 0 && (
           <View wrap={false}>
-            <Text style={styles.section}>Conformidad</Text>
+            <Text style={[styles.section, theme.label]}>Conformidad</Text>
             <View style={{ flexDirection: "row", gap: 18 }}>
               {data.signatures.map((signature) => (
                 <View key={signature.id} style={{ flex: 1, maxWidth: 251, borderWidth: 1, borderColor: "#DBE2E7", borderRadius: 5, padding: 9 }}>
@@ -119,7 +124,8 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
             </View>
           </View>
         )}
-        <Footer text={`Documento generado por SignaJob el ${time.format(data.generatedAt)}.${data.signatures.length ? " La firma acredita la conformidad con el trabajo realizado." : ""}`} />
+        {data.thanks && <Thanks message={data.thanks} theme={theme} />}
+        <Footer customText={data.footer} theme={theme} text={`Documento generado por ${theme.custom ? data.companyName : "SignaJob"} el ${time.format(data.generatedAt)}.${data.signatures.length ? " La firma acredita la conformidad con el trabajo realizado." : ""}`} />
       </Page>
     </Document>
   );

@@ -26,7 +26,7 @@ export default async function MorePage() {
   const links = isOffice
     ? [
         { href: "/presupuestos", label: "Presupuestos" },
-        ...(user.role === Role.ADMIN ? [{ href: "/mas/empresa", label: "Datos de la empresa" }] : []),
+        ...(user.role === Role.ADMIN ? [{ href: "/mas/empresa", label: "Identidad corporativa" }] : []),
         { href: "/plantillas", label: "Plantillas de parte" },
         { href: "/equipo", label: "Equipo" },
         { href: "/clientes", label: "Clientes y obras" },

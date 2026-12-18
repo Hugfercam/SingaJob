@@ -17,13 +17,11 @@ function layout({
   title,
   body,
   cta,
-  attachment,
 }: {
   preview: string;
   eyebrow: string;
   title: string;
   body: string[];
-  attachment?: { company: string; title: string; details: string[] };
   cta?: { label: string; url: string };
 }): string {
   const paragraphs = body
@@ -32,14 +30,6 @@ function layout({
         `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1C1A17">${paragraph}</p>`,
     )
     .join("");
-
-  const summary = attachment
-    ? `<div style="background:#F7F4ED;border-left:4px solid ${ACCENT};padding:16px;margin:18px 0;border-radius:4px">
-        <p style="margin:0 0 8px;color:#00685F;font-size:12px;font-weight:bold">PDF ADJUNTO</p>
-        <p style="margin:0;font-size:18px;font-weight:bold;color:${BRAND}">${escapeHtml(attachment.title)}</p>
-        ${attachment.details.map(line => `<p style="margin:6px 0 0;font-size:15px;color:#1C1A17">${escapeHtml(line)}</p>`).join("")}
-      </div>`
-    : "";
 
   const button = cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px">
@@ -65,18 +55,17 @@ function layout({
       <tr><td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;table-layout:fixed;overflow-wrap:anywhere;font-family:Helvetica,Arial,sans-serif;background:#FFFFFF;border-radius:14px;border:1px solid #E3DED3;overflow:hidden">
           <tr><td style="background:${BRAND};padding:18px 24px">
-            <span style="font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:bold;color:${PAPER}">${escapeHtml(attachment?.company ?? "SignaJob")}</span>
+            <span style="font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:bold;color:${PAPER}">SignaJob</span>
           </td></tr>
           <tr><td style="padding:26px 24px 6px">
             <p style="margin:0 0 6px;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:${ACCENT};font-weight:bold">${escapeHtml(eyebrow)}</p>
             <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;color:#1C1A17">${escapeHtml(title)}</h1>
             ${paragraphs}
-            ${summary}
             ${button}
           </td></tr>
           <tr><td style="padding:18px 24px 22px">
             <p style="margin:0;font-size:11px;line-height:1.5;color:#57534E">
-              ${attachment ? "Documento enviado a través de SignaJob. Si tienes alguna duda, contacta con la empresa que lo emite." : "Este correo lo envía SignaJob porque alguien de tu empresa te ha invitado o lo has pedido tú."}
+              Este correo lo envía SignaJob porque alguien de tu empresa te ha invitado o lo has pedido tú.
             </p>
           </td></tr>
         </table>
@@ -86,7 +75,12 @@ function layout({
 </html>`;
 }
 
-export type EmailContent = { subject: string; html: string; text: string };
+export type EmailContent = {
+  subject: string;
+  html: string;
+  text: string;
+  inline?: { filename: string; content: string; content_type: string; content_id: string };
+};
 
 export function invitationEmail({
   companyName,
@@ -172,98 +166,5 @@ export function passwordResetEmail({
 
   return { subject, html, text };
 }
-export function albaranEmail({
-  companyName,
-  clientName,
-  workOrderTitle,
-  date,
-}: {
-  companyName: string;
-  clientName: string;
-  workOrderTitle: string;
-  date: Date;
-}): EmailContent {
-  const day = new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
 
-  const subject = `Tu albarán de ${workOrderTitle} · ${companyName}`;
-
-  const text = [
-    `Hola ${clientName}:`,
-    "",
-    `Adjuntamos en PDF el albarán de «${workOrderTitle}» del ${day}.`,
-    "",
-    `Si tienes alguna duda, contacta con la empresa que lo emite.`,
-    "",
-    companyName,
-  ].join("\n");
-
-  const html = layout({
-    preview: `Albarán de ${workOrderTitle}`,
-    eyebrow: "Albarán",
-    title: "Aquí tienes tu albarán",
-    attachment: { company: companyName, title: workOrderTitle, details: [day] },
-    body: [
-      `Hola, <strong>${escapeHtml(clientName)}</strong>.`,
-      "Te enviamos el albarán del trabajo realizado. Puedes consultar los detalles en el PDF adjunto.",
-    ],
-  });
-
-  return { subject, html, text };
-}
-export function quoteEmail({
-  companyName,
-  clientName,
-  title,
-  number,
-  total,
-  validUntil,
-}: {
-  companyName: string;
-  clientName: string;
-  title: string;
-  number: string;
-  total: string;
-  validUntil: Date | null;
-}): EmailContent {
-  const limit = validUntil
-    ? new Intl.DateTimeFormat("es-ES", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(validUntil)
-    : null;
-
-  const subject = `Presupuesto ${number} · ${title}`;
-
-  const text = [
-    `Hola ${clientName}:`,
-    "",
-    `Te enviamos el presupuesto «${title}» (Nº ${number}) por un total de ${total}.`,
-    ...(limit ? [`Es válido hasta el ${limit}.`] : []),
-    "",
-    "Va adjunto en PDF. Si tienes alguna duda, contacta con la empresa que lo emite.",
-    "",
-    companyName,
-  ].join("\n");
-
-  const html = layout({
-    preview: `Presupuesto ${number}: ${title}`,
-    eyebrow: "Presupuesto",
-    title: `Presupuesto ${number}`,
-    attachment: {
-      company: companyName,
-      title,
-      details: [`Total · ${total}`, ...(limit ? [`Válido hasta el ${limit}`] : [])],
-    },
-    body: [
-      `Hola, <strong>${escapeHtml(clientName)}</strong>.`,
-      "En el PDF adjunto encontrarás el desglose de tu presupuesto.",
-    ],
-  });
-
-  return { subject, html, text };
-}
+export { albaranEmail, quoteEmail } from "./documents";

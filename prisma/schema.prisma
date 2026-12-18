@@ -31,6 +31,8 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  commercial   CommercialDefaults?
+  brand        CompanyBrand?
   sitePolicy   SitePolicy?
   privacyLog   SitePrivacyAccess[]
   users       User[]
@@ -46,6 +48,29 @@ model Company {
   notices        WorkOrderNotice[]
 
   @@map("companies")
+}
+
+model CommercialDefaults {
+  companyId    String  @id
+  validityDays Int?
+  payment      String? @db.VarChar(600)
+  warranty     String? @db.VarChar(600)
+  thanks       String? @db.VarChar(160)
+  footer       String? @db.VarChar(120)
+  company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("commercial_defaults")
+}
+
+// Marca de documentos. Se carga solo donde se necesita la imagen.
+model CompanyBrand {
+  companyId String  @id
+  primary   String  @db.VarChar(7)
+  secondary String  @db.VarChar(7)
+  logo      Bytes?
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_brands")
 }
 
 // Usuario de una empresa.
@@ -286,6 +311,9 @@ enum WorkOrderStatus {
 // `fieldsSnapshot` es una copia de la definición de la plantilla en el momento
 // de crear el parte: editar la plantilla después no altera partes ya hechos.
 model WorkOrder {
+  // Copia al crear el documento. No consultar los textos actuales al reimprimir.
+  thanks String? @db.VarChar(160)
+  footer String? @db.VarChar(120)
   siteChecks SiteCheck[]
   id             String          @id @default(cuid())
   companyId      String
@@ -462,6 +490,9 @@ enum QuoteStatus {
 // cliente. Los importes se calculan desde las líneas; aquí solo se guarda el
 // IVA aplicado.
 model Quote {
+  // Copia al crear el documento. No consultar los textos actuales al reimprimir.
+  thanks String? @db.VarChar(160)
+  footer String? @db.VarChar(120)
   id        String      @id @default(cuid())
   companyId String
   clientId  String

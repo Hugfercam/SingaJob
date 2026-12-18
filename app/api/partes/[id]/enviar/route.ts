@@ -1,3 +1,4 @@
+import { readDocumentNote } from "@/lib/email/document-note";
 import { apiError, getActor } from "@/lib/api/auth";
 import { isEmailConfigured, sendEmail } from "@/lib/email/client";
 import { albaranEmail } from "@/lib/email/templates";
@@ -11,7 +12,7 @@ import { renderAlbaran } from "@/lib/pdf/render";
  * el albarán a destiempo, o dos veces. Por eso no pasa por la cola offline.
  */
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const actor = await getActor();
@@ -19,6 +20,9 @@ export async function POST(
   if (!actor) {
     return apiError(401, "Tu sesión ha caducado. Vuelve a entrar.");
   }
+
+  const note = await readDocumentNote(request);
+  if (note === null) return apiError(400, "Revisa el mensaje del correo. Admite hasta 600 caracteres.");
 
   const { id } = await params;
   const built = await buildAlbaran({
@@ -54,7 +58,13 @@ export async function POST(
   const result = await sendEmail({
     to: built.clientEmail,
     content: albaranEmail({
+      note,
       companyName: built.data.companyName,
+      companyPhone: built.data.companyPhone,
+      companyAddress: built.data.companyAddress,
+      brand: built.data.brand,
+      thanks: built.data.thanks,
+      footer: built.data.footer,
       clientName: built.clientName,
       workOrderTitle: built.data.title,
       date: built.data.documentDate,
