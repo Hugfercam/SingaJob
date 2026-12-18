@@ -17,7 +17,7 @@ function pages(pdf: Buffer) {
 it("genera un albarán de una página sin fotos, ubicación ni firmas", async () => {
   const pdf = await renderAlbaran({
     ...base, documentDate: day, clientPhone: null, technicianName: null,
-    createdAt: day, completedAt: day, startedAt: null, coordinates: [],
+    createdAt: day, completedAt: day, startedAt: null,
     fields: [{ label: "Revisión", value: "", items: [{ label: "Conexiones", done: true }] }],
     lines: [], linesTotal: null, photos: [], signatures: [],
   });

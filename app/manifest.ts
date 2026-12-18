@@ -2,11 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SignaJob — Partes de trabajo con firma del cliente",
+    // Mantiene la identidad derivada de la URL de inicio anterior.
+    id: "/",
+    name: "SignaJob",
     short_name: "SignaJob",
     description:
       "Partes de trabajo, albaranes con firma del cliente y registro de jornada para pequeñas empresas de reforma, instalaciones y mantenimiento.",
-    start_url: "/",
+    start_url: "/panel",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",

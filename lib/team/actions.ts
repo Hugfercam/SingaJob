@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { publishAssignment } from "@/lib/work-orders/notices";
 import { revalidatePath } from "next/cache";
 
 import { requireRole } from "@/lib/auth/guards";
@@ -28,10 +30,10 @@ export async function assignWorkOrder(formData: FormData): Promise<void> {
 
   const workOrder = await prisma.workOrder.findFirst({
     where: { id: workOrderId, ...tenantScope(auth.company.id) },
-    select: { id: true, status: true },
+    select: { id: true, assignedToId: true },
   });
 
-  if (!workOrder) {
+  if (!workOrder || workOrder.assignedToId === (userId || null)) {
     return;
   }
 
@@ -47,10 +49,14 @@ export async function assignWorkOrder(formData: FormData): Promise<void> {
     }
   }
 
-  await prisma.workOrder.update({
-    where: { id: workOrder.id },
-    data: { assignedToId: userId || null },
+  const assignmentKey = userId ? randomUUID() : null;
+  const result = await prisma.workOrder.updateMany({
+    where: { id: workOrder.id, companyId: auth.company.id, assignedToId: workOrder.assignedToId },
+    data: { assignedToId: userId || null, assignmentKey },
   });
+  if (result.count && assignmentKey) {
+    await publishAssignment(auth.company.id, workOrder.id, userId, assignmentKey, auth.user.name);
+  }
 
   revalidatePath("/equipo");
   revalidatePath("/equipo/[id]", "page");

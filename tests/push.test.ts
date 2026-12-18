@@ -49,10 +49,8 @@ it("limita el alta y la baja a la sesión actual, sin exponer claves privadas", 
   expect(table.deleteMany).toHaveBeenCalledWith({ where: { sessionId: "s" } });
 });
 
-it("rechaza técnicos, sesiones ausentes y cambios de cuenta", async () => {
+it("rechaza sesiones ausentes y cambios de cuenta", async () => {
   for (const owner of ["", "demo:x", "otra:m"]) expect((await post("disable", {}, owner)).status).toBe(403);
-  f.read.mockResolvedValue({ ...session, user: { ...session.user, role: "TECHNICIAN" } });
-  expect((await post("disable")).status).toBe(403);
   f.read.mockResolvedValue(null);
   expect((await post("disable")).status).toBe(403);
   expect(table.deleteMany).not.toHaveBeenCalled();
@@ -97,7 +95,7 @@ it("al abrir comprueba empresa y destinatario antes de revelar el parte", async 
   expect(await (await post("open", { id: 7 })).json()).toEqual({ workOrderId: null });
   expect(notices.updateMany).not.toHaveBeenCalled();
   expect(notices.findFirst.mock.calls[0][0].where).toEqual({
-    companyId: "demo", recipientId: "m", id: 7, workOrder: { companyId: "demo" },
+    status: { not: null }, companyId: "demo", recipientId: "m", id: 7, workOrder: { companyId: "demo" },
   });
   notices.findFirst.mockResolvedValue({ workOrderId: "parte" });
   expect(await (await post("open", { id: 7 })).json()).toEqual({ workOrderId: "parte" });
@@ -117,4 +115,17 @@ it("el worker muestra texto fijo y nunca abre una URL del mensaje", () => {
   expect(options).toMatchObject({ body: "Se ha cerrado un parte.", tag: "aviso-5" });
   handlers.notificationclick({ waitUntil: vi.fn(), notification: { ...options, close: vi.fn() } });
   expect(openWindow).toHaveBeenCalledWith("/panel#aviso-5");
+});
+
+it("permite el alta del técnico y filtra los envíos por asignación vigente", async () => {
+  f.read.mockResolvedValue({ ...session, user: { ...session.user, role: "TECHNICIAN" } });
+  expect((await post("enable", { publicKey, subscription })).status).toBe(200);
+  table.findMany.mockResolvedValue([{ ...subscription.keys, id: "x", endpoint, session: { userId: "m" } }]);
+  schedulePush("demo", [{ recipientId: "m", id: 8 }], "ASSIGNED");
+  await f.after.mock.calls[0][0]();
+  expect(table.findMany.mock.calls[0][0].where.session.user).toMatchObject({
+    role: "TECHNICIAN", id: { in: ["m"] }, active: true, companyId: "demo",
+    notices: { some: { companyId: "demo", id: { in: [8] }, assignmentKey: { not: null } } },
+  });
+  expect(JSON.parse(f.send.mock.calls[0][1])).toEqual({ notice: 8, status: "ASSIGNED" });
 });

@@ -4,15 +4,20 @@
 > Actualizar cuando se pause o termine una tarea relevante. Mantener breve (idealmente una pantalla).
 
 ## Última actualización
-- Fecha: 2026-12-17
+- Fecha: 2026-12-18
 - Rama actual: `main`
-- Fase: 11.3 implementada en local. Pendientes las migraciones 11.2 y 11.3 y la configuración VAPID. Sin despliegue.
+- Fase: 11.0 y 11.4–11.7 en local con verificación desactivada. Pendientes migraciones 11.4, 11.5 y 11.6. Último despliegue comunicado por el usuario, 11.3.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-040](tasks/T-040-instalacion.md) — acceso directo en Más. 330 pruebas, tipos, lint y compilación correctos. Chrome local sin errores de instalabilidad. Pendiente instalación física en Android y iPhone.
+- [T-039](tasks/T-039-mapa-obras.md) — mapa y avisos. 321 pruebas, tipos, lint y compilación correctos. Sin nueva migración. Pendiente entorno de pruebas, móviles y garantías de T-037.
+- [T-038](tasks/T-038-verificacion-obra.md) — comprobación puntual y revisión. 314 pruebas, lint, tipos, compilación y Prisma correctos. Simulación en Chrome y SQL en memoria. Pendiente validación previa a la activación.
+- [T-037](tasks/T-037-privacidad-obra.md) — política en borrador, sin activación. 303 pruebas, tipos, compilación y Prisma correctos. Revisar conservación y borrado de trazas antes del uso real y garantías laborales antes de activar la verificación.
+- [T-036](tasks/T-036-preferencias.md) — preferencias y asignaciones. 294 pruebas, lint, compilación y Prisma correctos. Pendiente validar sesión y entrega en móviles físicos tras migración autorizada.
 - [T-035](tasks/T-035-push.md) — avisos push. 285 pruebas, tipos, lint, build y Prisma correctos. Pendiente entrega real en Android y iPhone en pruebas.
 - [T-034](tasks/T-034-avisos.md) — avisos internos. 278 pruebas, lint, build y Prisma correctos. SQL probado en memoria. Pendiente aplicar en pruebas con autorización y validar con sesiones reales.
 - [T-033](tasks/T-033-sincronizacion.md) — sincronización. 267 pruebas, lint y build correctos. Validada la cola con Chrome y API simulada. Pendiente PWA instalada con sesión y servidor de prueba.

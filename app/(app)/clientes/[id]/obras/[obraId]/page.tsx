@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { SiteReferenceForm } from "@/components/clients/site-reference";
+import { ownerKey } from "@/lib/offline/owner";
 import { ProjectStatusForm } from "@/components/clients/project-status-form";
 import { BuildingIcon } from "@/components/ui/icons";
 import { buttonClass, Card, SectionTitle, StatusBadge } from "@/components/ui/primitives";
@@ -25,7 +27,7 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ id: string; obraId: string }>;
 }) {
-  const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
+  const { company, user } = await requireRole(Role.ADMIN, Role.MANAGER);
   const { id, obraId } = await params;
   const data = await getProjectDetail(company.id, id, obraId);
   if (!data) notFound();
@@ -157,6 +159,8 @@ export default async function ProjectPage({
             <SectionTitle>Estado de la obra</SectionTitle>
             <ProjectStatusForm projectId={project.id} status={project.status} />
           </Card>
+          {user.role === Role.ADMIN && <SiteReferenceForm key={project.id} projectId={project.id}
+            owner={ownerKey(company.id, user.id)} />}
           <Card as="section" className="p-panel">
             <SectionTitle>Evolución</SectionTitle>
             <ol className="mt-4">{activity.slice(0, 5)}</ol>

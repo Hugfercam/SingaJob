@@ -57,7 +57,7 @@ en la obra.
 | **Fotos** | Desde la cámara, comprimidas en el dispositivo antes de subir |
 | **Ubicación** | Se guarda al empezar y al terminar; nunca de forma continua |
 | **Firmas** | Cliente y técnico, con nombre y fecha debajo |
-| **Albarán PDF** | Cabecera con CIF y dirección, campos, fotos, firmas y GPS |
+| **Albarán PDF** | Cabecera con CIF y dirección, campos, fotos y firmas. Sin coordenadas del técnico |
 | **Materiales e importes** | Líneas de material y mano de obra con cantidad y precio, total al instante |
 | **Jornada** | Fichaje de entrada y salida con hora y ubicación; resumen del día |
 | **Sin conexión** | Los cambios se guardan en el dispositivo y suben solos al recuperar la red |

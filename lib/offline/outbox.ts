@@ -1,3 +1,5 @@
+import { safeBody } from "./body";
+
 /** IndexedDB conserva las operaciones, incluidos los adjuntos, entre recargas. */
 
 const DB_NAME = "signajob-offline";
@@ -55,7 +57,7 @@ export async function enqueue(...operations: QueuedOperation[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
     const store = tx.objectStore(STORE);
-    for (const operation of operations) store.put(operation);
+    for (const operation of operations) store.put({ ...operation, body: safeBody(operation.url, operation.body) });
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   }).finally(() => db.close());

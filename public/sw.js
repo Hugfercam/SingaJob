@@ -6,7 +6,7 @@
  *
  * Solo se registra en producción (ver OfflineIndicator).
  */
-const VERSION = "signajob-v2";
+const VERSION = "signajob-v3";
 const SHELL_CACHE = `${VERSION}-shell`;
 const PAGES_CACHE = `${VERSION}-pages`;
 
@@ -29,7 +29,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => !key.startsWith(VERSION))
+            .filter((key) => key.startsWith("signajob-") && !key.startsWith(VERSION))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -53,6 +53,7 @@ self.addEventListener("fetch", (event) => {
   // Los datos personales y los PDF nunca se cachean.
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/mas/empresa/geolocalizacion") ||
     url.pathname.startsWith("/invitacion/")
   ) {
     return;
@@ -114,7 +115,8 @@ self.addEventListener("push", (event) => {
     // Incluso un mensaje sin datos debe producir una notificación visible.
   }
   event.waitUntil(self.registration.showNotification("SignaJob", {
-    body: status === "IN_PROGRESS" ? "Se ha iniciado un parte." :
+    body: status === "ASSIGNED" ? "Tienes un parte asignado." :
+      status === "IN_PROGRESS" ? "Se ha iniciado un parte." :
       status === "COMPLETED" ? "Se ha cerrado un parte." : "Hay novedades en tus partes.",
     icon: "/icons/icon-192.png",
     ...(Number.isSafeInteger(notice) ? { tag: "aviso-" + notice, data: { notice } } : {}),

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CheckSummary } from "@/components/work-orders/check-summary";
 import type { Inbox } from "@/lib/work-orders/notices";
 
 const date = new Intl.DateTimeFormat("es-ES", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
 });
 
-export function NoticeBell({ owner }: { owner: string }) {
+export function NoticeBell({ owner, technician }: { owner: string; technician?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,13 +24,18 @@ export function NoticeBell({ owner }: { owner: string }) {
   const [saving, setSaving] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const update = useCallback(async (before?: number) => {
+  const update = useCallback(async (before?: number, latestPage = false) => {
     activeRequest.current?.abort();
     const request = new AbortController();
     activeRequest.current = request;
     const timeout = window.setTimeout(() => request.abort(), 15000);
     try {
-      const response = await fetch(before ? `/api/avisos?before=${before}` : "/api/avisos", {
+      const url = new URL("/api/avisos", window.location.origin);
+      if (before) url.searchParams.set("before", String(before));
+      if (!technician && dialog.current?.open && (before || latestPage || !scroll.current?.dataset.older)) {
+        url.searchParams.set("detail", "1");
+      }
+      const response = await fetch(url, {
         cache: "no-store", signal: request.signal, headers: { "X-SignaJob-Owner": owner },
       });
       if (request !== activeRequest.current) return;
@@ -64,7 +70,7 @@ export function NoticeBell({ owner }: { owner: string }) {
         setLoadingMore(false);
       }
     }
-  }, [owner, path, router]);
+  }, [owner, path, router, technician]);
 
   useEffect(() => {
     const run = () => {
@@ -164,6 +170,13 @@ export function NoticeBell({ owner }: { owner: string }) {
         )}
       </button>
       <dialog ref={dialog} aria-labelledby="inbox-title"
+        onClose={() => {
+          activeRequest.current?.abort();
+          activeRequest.current = null;
+          setLoadingMore(false);
+          setOlder(null);
+          setInbox(current => current && ({ ...current, items: current.items.map(item => ({ ...item, check: undefined })) }));
+        }}
         className="m-auto max-h-[88dvh] w-[min(94vw,29rem)] flex-col rounded-card bg-paper text-ink shadow-xl backdrop:bg-brand/50 open:flex">
         <div className="flex shrink-0 items-center justify-between gap-2 bg-brand px-5 py-3 text-paper">
           <div>
@@ -175,12 +188,12 @@ export function NoticeBell({ owner }: { owner: string }) {
           <button type="button" className="tap px-2 text-sm font-semibold focus-visible:outline-paper"
             onClick={() => dialog.current?.close()}>Cerrar</button>
         </div>
-        <div ref={scroll} className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
+        <div ref={scroll} data-older={older ? "yes" : undefined} className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
           {error && <div role="alert" className="mt-3 rounded-control bg-danger/10 p-3 text-sm text-danger">
             {error} <button type="button" className={linkStyle} onClick={() => void update()}>Reintentar</button>
           </div>}
           <div className="flex flex-wrap items-center justify-between gap-x-2 py-2">
-            {older ? <button type="button" className={linkStyle} onClick={() => setOlder(null)}>Más recientes</button>
+            {older ? <button type="button" className={linkStyle} onClick={() => { setOlder(null); void update(undefined, true); }}>Más recientes</button>
               : <span className="text-xs font-bold tracking-wider text-ink-soft uppercase">Actividad reciente</span>}
             {first && unread > 0 && (
               <button type="button" disabled={saving} className={linkStyle}
@@ -189,14 +202,14 @@ export function NoticeBell({ owner }: { owner: string }) {
           </div>
           {!page && !error && <p role="status">Cargando avisos…</p>}
           {page?.items.length === 0 && (
-            <p className="rounded-card bg-surface p-5 text-sm text-ink-soft">Aquí verás cuándo el equipo inicia y completa los partes.</p>
+            <p className="rounded-card bg-surface p-5 text-sm text-ink-soft">{technician ? "Aquí verás los partes que te asignen." : "Aquí verás cuándo el equipo inicia y completa los partes."}</p>
           )}
           <ul className="grid gap-3">
             {page?.items.map(item => (
               <li key={item.id} className={`rounded-card border bg-surface px-4 pt-3 pb-2 wrap-anywhere ${item.read ? "border-line" : "border-accent"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <strong className={`text-sm ${item.completed ? "text-accent-ink" : "text-brand"}`}>
-                    {item.completed ? "Trabajo completado" : "Trabajo iniciado"}
+                    {item.assigned ? "Parte asignado" : item.completed ? "Trabajo completado" : "Trabajo iniciado"}
                   </strong>
                   {!item.read && <span className="rounded-full bg-accent-soft px-2 py-1 text-xs font-semibold text-accent-ink">Sin leer</span>}
                 </div>
@@ -206,8 +219,9 @@ export function NoticeBell({ owner }: { owner: string }) {
                     if (!item.read) void mark(item.id);
                   }}>
                   <span className="font-display text-xl leading-tight font-semibold text-brand">{item.title}<span aria-hidden="true">&nbsp;→</span></span>
-                  <span className="text-sm">{item.actor}</span>
+                  <span className="text-sm">{item.assigned && "Asignado por "}{item.actor}</span>
                 </Link>
+                {item.check && <CheckSummary check={item.check} />}
                 {item.unsigned && <p className="mt-2 rounded-control bg-warn/10 px-2 py-1 text-sm font-semibold text-warn">Falta la firma del cliente</p>}
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
                   <div className="py-2 text-xs leading-relaxed text-ink-soft">

@@ -2,6 +2,7 @@ import { createECDH } from "node:crypto";
 import { after } from "next/server";
 import { sendNotification } from "web-push";
 import { getPrisma } from "@/lib/db";
+import type { NoticeEvent } from "./notice-preferences";
 import { IDLE_DAYS } from "@/lib/auth/session";
 
 export function pushConfig() {
@@ -34,17 +35,24 @@ export function validEndpoint(value: unknown): value is string {
 
 type Notice = { id: number; recipientId: string };
 
-export function schedulePush(companyId: string, notices: Notice[], status: "IN_PROGRESS" | "COMPLETED") {
+export function schedulePush(companyId: string, notices: Notice[], status: NoticeEvent) {
   const config = pushConfig();
   if (!config || !notices.length) return;
   after(async () => {
     try {
       const byUser = new Map(notices.map(n => [n.recipientId, n.id]));
+      const assignment = status === "ASSIGNED";
       const devices = await getPrisma().pushSubscription.findMany({
         where: { session: {
           expiresAt: { gt: new Date() },
           lastUsedAt: { gt: new Date(Date.now() - IDLE_DAYS * 86400000) },
-          user: { companyId, id: { in: [...byUser.keys()] }, active: true, role: { in: ["ADMIN", "MANAGER"] } },
+          user: {
+            companyId, id: { in: [...byUser.keys()] }, active: true,
+            ...(assignment ? {
+              role: "TECHNICIAN" as const,
+              notices: { some: { companyId, id: { in: [...byUser.values()] }, assignmentKey: { not: null } } },
+            } : { role: { in: ["ADMIN" as const, "MANAGER" as const] } }),
+          },
         } },
         include: { session: { select: { userId: true } } },
       });

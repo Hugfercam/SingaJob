@@ -133,7 +133,7 @@ el resultado antes de guardar. Pendiente de diseño e implementación, sin fecha
 
 ## Fase 11.0 · Acceso directo en el móvil
 
-Propuesta añadida a la planificación el 17 de diciembre de 2026. Pendiente de implementación.
+[11.0](tasks/T-040-instalacion.md) implementada en local el 18 de diciembre de 2026. Validada con Chrome local y eventos simulados. Pendiente comprobar la instalación en móviles físicos.
 
 1. **Más → Aplicación → Añadir a pantalla de inicio.** Mostrar el botón a todos
    los perfiles desde el navegador móvil. Aprovechar el instalador cuando esté
@@ -156,7 +156,7 @@ a las notificaciones para que el encargado reciba información confirmada.
 
 ## Fases 11.2–11.4 · Notificaciones de partes — prioridad alta
 
-Fases 11.2 y [11.3](tasks/T-035-push.md) implementadas en local el 17 de diciembre de 2026. Pendientes migraciones, configuración y entrega en móviles físicos. Fase 11.4 pendiente de implementación.
+El usuario confirma el despliegue de [11.3](tasks/T-035-push.md). [11.4](tasks/T-036-preferencias.md) implementada en local el 18 de diciembre de 2026. Pendientes migración de preferencias, despliegue y validación en móviles físicos.
 El encargado debe saber cuándo empieza y termina cada trabajo
 sin tener que consultar el panel ni llamar al técnico.
 
@@ -181,7 +181,7 @@ sin tener que consultar el panel ni llamar al técnico.
 
 ## Fases 11.5–11.7 · Verificación puntual en obra — prioridad alta
 
-Planificadas el 17 de diciembre de 2026. Pendientes de implementación.
+[11.5](tasks/T-037-privacidad-obra.md) preparada en local el 18 de diciembre de 2026 con verificación desactivada. Pendientes migración y revisión de privacidad y conservación. [11.6](tasks/T-038-verificacion-obra.md) preparada en local con pruebas simuladas y sin activación. [11.7](tasks/T-039-mapa-obras.md) preparada en local sin migración adicional. Pendientes despliegue, prueba física y garantías previas a la activación.
 El objetivo es comunicar al encargado si el móvil estaba cerca de la obra al
 iniciar o finalizar el parte. Se excluyen el seguimiento continuo, la captura
 en segundo plano y el historial de desplazamientos.

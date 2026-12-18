@@ -16,7 +16,6 @@ export type AlbaranData = {
   createdAt: Date;
   completedAt: Date | null;
   startedAt: Date | null;
-  coordinates: { label: string; value: string }[];
   fields: {
     label: string;
     value: string;
@@ -60,9 +59,6 @@ export function AlbaranDocument({ data }: { data: AlbaranData }) {
             {data.technicianName && <Text style={styles.name}>{data.technicianName}</Text>}
             {data.startedAt && <Text style={styles.small}>Inicio · {time.format(data.startedAt)}</Text>}
             {data.completedAt && <Text style={styles.small}>Fin · {time.format(data.completedAt)}</Text>}
-            {data.coordinates.map(({ label, value }) => (
-              <Text key={label} style={styles.small}>{label} · {value}</Text>
-            ))}
           </View>
         </View>
 

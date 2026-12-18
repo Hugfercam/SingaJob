@@ -12,7 +12,7 @@ import { buttonClass } from "@/components/ui/primitives";
 export const metadata: Metadata = {
   title: "SignaJob — El parte que el cliente firma en el momento",
   description:
-    "Partes de trabajo con fotos, ubicación y la firma del cliente. El albarán en PDF al instante, con o sin cobertura. Para empresas de reformas, instalaciones y mantenimiento.",
+    "Partes de trabajo con fotos y la firma del cliente. El albarán en PDF al instante, con o sin cobertura. Para empresas de reformas, instalaciones y mantenimiento.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     siteName: "SignaJob",
     title: "SignaJob — El parte que el cliente firma en el momento",
     description:
-      "Cierra el parte en obra: fotos, ubicación y firma del cliente. Albarán en PDF al instante. Funciona sin cobertura.",
+      "Cierra el parte en obra: fotos y firma del cliente. Albarán en PDF al instante. Funciona sin cobertura.",
   },
 };
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { POST as change } from "@/app/api/partes/[id]/estado/route";
 import { GET, POST } from "@/app/api/avisos/route";
 import { changeStatus } from "@/lib/work-orders/service";
 import { listNotices, markRead, queuedTime } from "@/lib/work-orders/notices";
@@ -19,7 +20,7 @@ vi.mock("@/lib/api/auth", async importOriginal => ({
 const technician = { userId: "t", companyId: "demo", role: "TECHNICIAN" } as const;
 const manager = { userId: "m", companyId: "demo", role: "MANAGER" } as const;
 const pending = { id: "p", status: "PENDING", fieldsSnapshot: [], values: {} };
-const scope = { companyId: "demo", recipientId: "m", workOrder: { companyId: "demo" } };
+const scope = { inBell: true, status: { not: null }, companyId: "demo", recipientId: "m", workOrder: { companyId: "demo" } };
 const headers = { "X-SignaJob-Owner": "demo:m" };
 const endpoint = "https://example.org/api/avisos";
 
@@ -38,10 +39,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 it("publica el inicio confirmado solo para la oficina activa de la empresa y excluye al autor", async () => {
   const local = new Date("2026-01-02T10:00:00Z");
-  await changeStatus(technician, "p", "IN_PROGRESS", null, String(local.getTime()));
+  await changeStatus(technician, "p", "IN_PROGRESS", String(local.getTime()));
   expect(db.user.findMany).toHaveBeenCalledWith({
     where: { companyId: "demo", active: true, role: { in: ["ADMIN", "MANAGER"] }, id: { not: "t" } },
-    select: { id: true },
+    select: { id: true, noticePreferences: true },
   });
   expect(db.workOrder.updateMany).toHaveBeenCalledWith(expect.objectContaining({
     where: { companyId: "demo", assignedToId: "t", id: "p", status: "PENDING" },
@@ -50,7 +51,7 @@ it("publica el inicio confirmado solo para la oficina activa de la empresa y exc
     select: { id: true, recipientId: true },
     skipDuplicates: true,
     data: ["m", "m2"].map(recipientId => ({
-      companyId: "demo", recipientId, actorName: "Técnico de prueba", status: "IN_PROGRESS",
+      inBell: true, companyId: "demo", recipientId, actorName: "Técnico de prueba", status: "IN_PROGRESS",
       workOrderId: "p", unsigned: false, queuedAt: local, createdAt: expect.any(Date),
     })),
   });
@@ -112,10 +113,10 @@ it("la lectura individual y masiva se limita al destinatario y a los avisos ya r
   ]);
 });
 
-it("rechaza técnicos, sesiones cambiadas y usuarios sin sesión", async () => {
-  for (const user of [technician, { ...manager, companyId: "other" }, null]) {
+it("rechaza sesiones cambiadas y usuarios sin sesión", async () => {
+  for (const user of [{ ...manager, companyId: "other" }, null]) {
     actor.mockResolvedValue(user);
-    const key = user === technician ? "demo:t" : "demo:m";
+    const key = "demo:m";
     const request = new Request(endpoint, { headers: { "X-SignaJob-Owner": key } });
     expect((await GET(request)).status).toBe(403);
     expect((await POST(request)).status).toBe(403);
@@ -128,4 +129,16 @@ it("impide marcar todo sin límite y devuelve datos privados sin caché", async 
   expect((await POST(new Request(endpoint, { method: "POST", headers, body: '{"through":true}' }))).status).toBe(400);
   const response = await GET(new Request(endpoint, { headers }));
   expect(response.headers.get("Cache-Control")).toContain("no-store");
+});
+
+it.each(["IN_PROGRESS", "COMPLETED"])("ignora coordenadas de versiones anteriores en %s", async status => {
+  actor.mockResolvedValue(technician);
+  if (status === "COMPLETED") db.workOrder.findFirst.mockResolvedValue({ ...pending, status: "IN_PROGRESS" });
+  const result = await change(new Request("https://example.org/api/partes/p/estado", {
+    method: "POST", body: JSON.stringify({ status, location: { latitude: 1, longitude: 2 } }),
+  }), { params: Promise.resolve({ id: "p" }) });
+  expect(result.ok).toBe(true);
+  const data = db.workOrder.updateMany.mock.calls[0][0].data;
+  expect(data.status).toBe(status);
+  expect(JSON.stringify(data)).not.toMatch(/latitude|longitude|location/i);
 });

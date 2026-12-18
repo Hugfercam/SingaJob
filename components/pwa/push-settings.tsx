@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { device, runningAsApp } from "@/lib/pwa-install";
 import { Button, Card } from "@/components/ui/primitives";
 
 const descriptions = {
   loading: "Comprobando este dispositivo…",
   unavailable: "Este navegador no admite avisos del sistema. Puedes consultarlos en la campana.",
-  install: "En iPhone o iPad, pulsa Compartir, elige «Añadir a pantalla de inicio» y abre SignaJob desde su icono.",
+  install: "Para recibir avisos en iPhone o iPad, añade SignaJob a la pantalla de inicio y ábrela desde su icono.",
   denied: "Permite las notificaciones de SignaJob en los ajustes del dispositivo. La campana sigue disponible.",
   pending: "Los avisos del sistema aún no están disponibles. Puedes consultar la campana.",
   offline: "Conéctate a internet para gestionar los avisos.",
   error: "No pudimos comprobar los avisos. Revisa la conexión y vuelve a intentarlo.",
-  off: "Recibe un aviso cuando el equipo inicie o cierre un parte, incluso con la aplicación cerrada.",
-  on: "Recibirás los inicios y cierres de partes hasta que desactives los avisos o termine tu sesión.",
+  off: "Activa las notificaciones que has elegido para el móvil, incluso con la aplicación cerrada.",
+  on: "Avisos activos en este dispositivo hasta que los desactives o termine tu sesión.",
   saving: "Actualizando los avisos…",
 };
 type State = keyof typeof descriptions;
@@ -36,10 +37,7 @@ export function PushSettings({ owner }: { owner: string }) {
   const check = useCallback(async () => {
     if (saving.current) return;
     const token = ++version.current;
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (ios && !matchMedia("(display-mode: standalone)").matches &&
-        !(navigator as Navigator & { standalone?: boolean }).standalone) return setState("install");
+    if (device(navigator) === "ios" && !runningAsApp()) return setState("install");
     if (!("Notification" in window && "PushManager" in window && "serviceWorker" in navigator)) {
       return setState("unavailable");
     }

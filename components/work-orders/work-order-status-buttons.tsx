@@ -1,5 +1,7 @@
 "use client";
 
+import type { CheckOptions, CheckInput } from "@/lib/work-orders/site-check";
+import { SitePrompt } from "./site-prompt";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -9,38 +11,16 @@ import { Button } from "@/components/ui/primitives";
 import type { WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { submit } from "@/lib/offline/submit";
 
-type Location = { latitude: number; longitude: number };
-
-/** Pide la ubicación, pero no bloquea: si el usuario no quiere, se sigue sin ella. */
-function getLocation(): Promise<Location | undefined> {
-  return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      resolve(undefined);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) =>
-        resolve({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        }),
-      () => resolve(undefined),
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
-    );
-  });
-}
-
 export function WorkOrderStatusButtons({
   workOrderId,
   status,
-  canCancel,
-  withLocation,
+  canCancel, owner, siteOptions,
 }: {
   workOrderId: string;
   status: WorkOrderStatus;
   canCancel: boolean;
-  withLocation: boolean;
+  owner: string;
+  siteOptions: CheckOptions | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<"COMPLETED" | "CANCELLED">("COMPLETED");
@@ -61,14 +41,19 @@ export function WorkOrderStatusButtons({
     { status: "idle" | "saving" } | { status: "error"; error: string }
   >({ status: "idle" });
 
-  async function change(target: WorkOrderStatus) {
-    setState({ status: "saving" });
+  const [prompt, setPrompt] = useState<"IN_PROGRESS" | "COMPLETED" | null>(null);
 
-    const location = withLocation ? await getLocation() : undefined;
+  async function change(target: WorkOrderStatus, check?: CheckInput) {
+    if (!check && siteOptions && (target === "IN_PROGRESS" || target === "COMPLETED") &&
+        (target === "IN_PROGRESS" ? siteOptions.start : siteOptions.end)) {
+      setPrompt(target);
+      return;
+    }
+    setState({ status: "saving" });
 
     const result = await submit({
       url: `/api/partes/${workOrderId}/estado`,
-      body: { kind: "json", data: { status: target, location } },
+      body: { kind: "json", data: { status: target, ...(check && { check }) } },
       label: target === "IN_PROGRESS" ? "Inicio de parte" : target === "COMPLETED" ? "Cierre de parte" : "Cancelación",
     });
 
@@ -118,6 +103,13 @@ export function WorkOrderStatusButtons({
             </Button>
           )}
         </div>
+      )}
+      {prompt && siteOptions && (
+        <SitePrompt workOrderId={workOrderId} owner={owner} start={prompt === "IN_PROGRESS"}
+          options={siteOptions} onClose={() => setPrompt(null)} onConfirm={check => {
+            setPrompt(null);
+            void change(prompt, check);
+          }} />
       )}
       <dialog ref={dialog} aria-labelledby="review-title"
         className="m-auto w-[min(92vw,26rem)] rounded-card bg-surface p-5 text-ink backdrop:bg-brand/60">

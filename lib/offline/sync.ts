@@ -1,4 +1,4 @@
-import { buildBody, contentTypeFor } from "./body";
+import { buildBody, contentTypeFor, safeBody } from "./body";
 import { enqueue, listQueue, removeFromQueue, type QueuedOperation } from "./outbox";
 
 // Las escrituras nuevas y los reintentos comparten turno, incluso entre pestañas.
@@ -36,7 +36,7 @@ export async function deliver(op: QueuedOperation, replay = false): Promise<Outc
       headers.set("X-SignaJob-Queued-At", String(op.createdAt));
     }
     const response = await fetch(op.url, {
-      method: op.method, body: buildBody(op.body), headers,
+      method: op.method, body: buildBody(safeBody(op.url, op.body)), headers,
       credentials: "same-origin", redirect: "error", signal: AbortSignal.timeout?.(30000),
     });
     const data = await response.json().catch(() => null);

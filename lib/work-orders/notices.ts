@@ -1,12 +1,14 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
+import { channels } from "./notice-preferences";
+import { checksForInbox, type Summary } from "./site-summary";
 import { schedulePush } from "./push";
 import type { Actor } from "./service";
 
 type Transition = "IN_PROGRESS" | "COMPLETED";
 
 export function canReadNotices(actor: Actor) {
-  return actor.role === "MANAGER" || actor.role === "ADMIN";
+  return actor.role === "MANAGER" || actor.role === "ADMIN" || actor.role === "TECHNICIAN";
 }
 
 export function queuedTime(raw: string | null, confirmed: Date) {
@@ -24,18 +26,22 @@ export async function publishNotice(
   const [recipients, author, signature] = await Promise.all([
     db.user.findMany({
       where: { ...scope, active: true, role: { in: ["ADMIN", "MANAGER"] }, id: { not: actor.userId } },
-      select: { id: true },
+      select: { id: true, noticePreferences: true },
     }),
     db.user.findFirst({ where: { ...scope, id: actor.userId }, select: { name: true } }),
     status === "COMPLETED"
       ? db.attachment.findFirst({ where: { ...scope, workOrderId, kind: "SIGNATURE_CLIENT" }, select: { id: true } })
       : null,
   ]);
-  if (!recipients.length) return;
+  const targets = recipients.map(user => ({
+    id: user.id, ...channels(user.noticePreferences, status, confirmed),
+  })).filter(target => target.bell || target.push);
+  if (!targets.length) return;
 
   const inserted = await db.workOrderNotice.createManyAndReturn({
     select: { id: true, recipientId: true },
-    data: recipients.map(({ id }) => ({
+    data: targets.map(({ id, bell }) => ({
+      inBell: bell,
       ...scope, recipientId: id, workOrderId, status,
       actorName: author?.name ?? "Miembro del equipo",
       unsigned: status === "COMPLETED" && !signature,
@@ -43,24 +49,55 @@ export async function publishNotice(
     })),
     skipDuplicates: true,
   });
-  schedulePush(actor.companyId, inserted, status);
+  const push = new Set(targets.filter(target => target.push).map(target => target.id));
+  schedulePush(actor.companyId, inserted.filter(row => push.has(row.recipientId)), status);
 }
 
-function inbox(actor: Actor) {
-  if (!canReadNotices(actor)) throw new Error("Acceso restringido a oficina.");
+// La clave cambia con cada reparto. PostgreSQL desvincula el aviso anterior.
+export async function publishAssignment(
+  companyId: string, workOrderId: string, recipientId: string, assignmentKey: string, actorName: string,
+) {
+  try {
+    const db = getPrisma();
+    const scope = tenantScope(companyId);
+    const user = await db.user.findFirst({
+      where: { ...scope, id: recipientId, active: true, role: "TECHNICIAN" },
+      select: { noticePreferences: true },
+    });
+    if (!user) return;
+    const { bell, push } = channels(user.noticePreferences, "ASSIGNED", new Date());
+    if (!bell && !push) return;
+    const inserted = await db.workOrderNotice.createManyAndReturn({
+      data: [{ ...scope, recipientId, workOrderId, actorName, assignmentKey, inBell: bell, status: null }],
+      select: { id: true, recipientId: true }, skipDuplicates: true,
+    });
+    if (push) schedulePush(companyId, inserted, "ASSIGNED");
+  } catch {
+    console.warn("No se pudo publicar el aviso de asignación.");
+  }
+}
+
+function inbox(actor: Actor, includePushOnly = false) {
+  if (!canReadNotices(actor)) throw new Error("Acceso restringido.");
   const scope = tenantScope(actor.companyId);
-  return { ...scope, recipientId: actor.userId, workOrder: scope };
+  const technician = actor.role === "TECHNICIAN";
+  return {
+    ...scope, recipientId: actor.userId,
+    ...(!includePushOnly && { inBell: true }),
+    ...(technician ? { status: null, assignmentKey: { not: null } } : { status: { not: null } }),
+    workOrder: { ...scope, ...(technician && { assignedToId: actor.userId }) },
+  };
 }
 
 export async function openNotice(actor: Actor, id: number) {
   const row = await getPrisma().workOrderNotice.findFirst({
-    where: { ...inbox(actor), id }, select: { workOrderId: true },
+    where: { ...inbox(actor, true), id }, select: { workOrderId: true },
   });
   if (row) await markRead(actor, id, false);
   return row?.workOrderId ?? null;
 }
 
-export async function listNotices(actor: Actor, before?: number) {
+export async function listNotices(actor: Actor, before?: number, detail = false) {
   const where = inbox(actor);
   const db = getPrisma();
   const limit = 20;
@@ -76,8 +113,19 @@ export async function listNotices(actor: Actor, before?: number) {
     }),
     db.workOrderNotice.count({ where: { ...where, readAt: null } }),
   ]);
-  const items = rows.slice(0, limit).map(row => ({
-    id: row.id, actor: row.actorName, completed: row.status === "COMPLETED",
+  const page = rows.slice(0, limit);
+  let checks = new Map<string, Summary>();
+  if (detail) {
+    try {
+      checks = await checksForInbox(actor, page);
+    } catch {
+      // Mantener la bandeja sin resultados si no se puede auditar su consulta.
+      console.warn("No se pudieron consultar las comprobaciones.");
+    }
+  }
+  const items = page.map(row => ({
+    check: checks.get(row.workOrderId + (row.status === "COMPLETED" ? ":END" : ":START")),
+    id: row.id, actor: row.actorName, assigned: row.status === null, completed: row.status === "COMPLETED",
     unsigned: row.unsigned, workOrderId: row.workOrderId, title: row.workOrder.title,
     confirmed: row.createdAt.toISOString(), queued: row.queuedAt?.toISOString() ?? null,
     read: !!row.readAt,

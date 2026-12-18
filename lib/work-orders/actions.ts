@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { publishAssignment } from "./notices";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -109,6 +111,7 @@ export async function createWorkOrder(
     }
   }
 
+  const assignmentKey = assignee ? randomUUID() : null;
   const created = await prisma.workOrder.create({
     data: {
       companyId: auth.company.id,
@@ -119,12 +122,16 @@ export async function createWorkOrder(
       // Copia de la definición: la plantilla puede cambiar después.
       fieldsSnapshot: fields,
       values: {},
+      assignmentKey,
       assignedToId: assignee?.id ?? null,
       createdById: auth.user.id,
     },
     select: { id: true },
   });
 
+  if (assignee && assignmentKey) {
+    await publishAssignment(auth.company.id, created.id, assignee.id, assignmentKey, auth.user.name);
+  }
   revalidatePath("/partes");
   redirect(`/partes/${created.id}`);
 }

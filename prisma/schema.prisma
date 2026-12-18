@@ -31,6 +31,8 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  sitePolicy   SitePolicy?
+  privacyLog   SitePrivacyAccess[]
   users       User[]
   invitations Invitation[]
   clients     Client[]
@@ -50,6 +52,8 @@ model Company {
 // El email es único GLOBAL, no por empresa: el login se hace con email y
 // contraseña sin pedir la empresa, así que dos empresas no pueden compartirlo.
 model User {
+  siteChecks SiteCheck[]
+  noticePreferences Json?
   id           String   @id @default(cuid())
   companyId    String
   email        String   @unique
@@ -230,6 +234,7 @@ model ClientNote {
 // `companyId` está duplicado a propósito para poder filtrar por empresa sin
 // depender del join con el cliente; al crear se valida que coincida.
 model Project {
+  siteReference SiteReference?
   id        String        @id @default(cuid())
   companyId String
   clientId  String
@@ -281,6 +286,7 @@ enum WorkOrderStatus {
 // `fieldsSnapshot` es una copia de la definición de la plantilla en el momento
 // de crear el parte: editar la plantilla después no altera partes ya hechos.
 model WorkOrder {
+  siteChecks SiteCheck[]
   id             String          @id @default(cuid())
   companyId      String
   clientId       String
@@ -290,6 +296,8 @@ model WorkOrder {
   status         WorkOrderStatus @default(PENDING)
   fieldsSnapshot Json            @default("[]")
   values         Json            @default("{}")
+  assignmentKey    String? @unique
+  assignmentNotice WorkOrderNotice? @relation("CurrentAssignment")
   assignedToId   String?
   createdById    String?
   startedAt      DateTime?
@@ -528,7 +536,11 @@ model WorkOrderNotice {
   companyId     String
   recipientId   String
   workOrderId   String
-  status        WorkOrderStatus
+  // Solo las asignaciones tienen estado nulo. Al reasignar se desvincula el aviso anterior.
+  status        WorkOrderStatus?
+  assignmentKey String? @unique
+  assignment    WorkOrder? @relation("CurrentAssignment", fields: [assignmentKey], references: [assignmentKey], onUpdate: SetNull, onDelete: SetNull)
+  inBell        Boolean @default(true)
   actorName     String
   unsigned      Boolean         @default(false)
   queuedAt      DateTime?
@@ -544,4 +556,99 @@ model WorkOrderNotice {
   @@index([companyId, recipientId, readAt])
   @@index([workOrderId])
   @@map("work_order_notices")
+}
+
+// Solo borrador en 11.5. No existe un interruptor de activación en la API.
+model SitePolicy {
+  companyId String   @id
+  draft     Json
+  revision  Int      @default(1)
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("site_policies")
+}
+
+enum SiteAccessKind {
+  READ_DRAFT
+  SAVE_DRAFT
+  READ_RESULT
+  REQUEST_REVIEW
+  REVIEW_RESULT
+}
+
+model SitePrivacyAccess {
+  id        String         @id @default(cuid())
+  companyId String
+  actorId   String
+  checkId   String?
+  kind      SiteAccessKind
+  revision  Int
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+  company   Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+  @@index([expiresAt])
+  @@map("site_privacy_access")
+}
+
+// Referencia fija de la obra. Sin escrituras hasta 11.6.
+model SiteReference {
+  projectId    String   @id
+  latitude     Float
+  longitude    Float
+  radiusMeters Int
+  validatedAt  DateTime
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("site_references")
+}
+
+enum SiteMoment {
+  START
+  END
+}
+
+enum SiteResult {
+  COMPATIBLE
+  OUTSIDE
+  INCONCLUSIVE
+  UNVERIFIED
+}
+
+enum SiteReason {
+  INDOORS
+  REFERENCE
+  NO_SIGNAL
+  OTHER
+}
+
+enum SiteResolution {
+  DISREGARD
+  CONFIRM
+}
+
+// Resultado puntual, sin posición del móvil ni trayecto.
+model SiteCheck {
+  id                String     @id @default(cuid())
+  workOrderId       String
+  workerId          String
+  moment            SiteMoment
+  result            SiteResult
+  occurredAt        DateTime
+  expiresAt         DateTime
+  policyRevision    Int
+  reason            SiteReason?
+  resolution        SiteResolution?
+  reviewRequestedAt DateTime?
+  reviewedAt        DateTime?
+  workOrder         WorkOrder  @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  worker            User       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@unique([workOrderId, moment])
+  @@index([workerId, occurredAt])
+  @@index([expiresAt])
+  @@map("site_checks")
 }

@@ -1,3 +1,5 @@
+import { SiteMap } from "@/components/dashboard/site-map";
+import { ownerKey } from "@/lib/offline/owner";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -126,6 +128,8 @@ export default async function HomePage() {
           </Link>
         ))}
       </nav>
+
+      {isOffice && <SiteMap key={user.id} owner={ownerKey(company.id, user.id)} />}
 
       <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Card as="section" className={`${card} @3xl:col-start-2 @3xl:row-start-1`}>

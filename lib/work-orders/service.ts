@@ -7,6 +7,7 @@ import {
 import { Role } from "@/lib/generated/prisma/client";
 
 import { readFieldDefinitions, validateValues } from "./fields";
+import { saveCheck } from "./site-service";
 import { publishNotice } from "./notices";
 import { viewerFilter } from "./queries";
 
@@ -24,25 +25,6 @@ export type Actor = {
 export type ServiceResult<T = undefined> =
   | { ok: true; value: T }
   | { ok: false; status: number; error: string; errors?: Record<string, string> };
-
-type Location = { latitude: number; longitude: number };
-
-function isValidLocation(value: unknown): value is Location {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-
-  const { latitude, longitude } = value as Record<string, unknown>;
-
-  return (
-    typeof latitude === "number" &&
-    Number.isFinite(latitude) &&
-    Math.abs(latitude) <= 90 &&
-    typeof longitude === "number" &&
-    Number.isFinite(longitude) &&
-    Math.abs(longitude) <= 180
-  );
-}
 
 async function findWorkOrder(actor: Actor, workOrderId: string) {
   return getPrisma().workOrder.findFirst({
@@ -104,8 +86,8 @@ export async function changeStatus(
   actor: Actor,
   workOrderId: string,
   target: string,
-  location?: unknown,
   queuedAt: string | null = null,
+  siteCheck?: unknown,
 ): Promise<ServiceResult> {
   if (!isWorkOrderStatus(target)) {
     return { ok: false, status: 400, error: "Estado no válido." };
@@ -140,7 +122,6 @@ export async function changeStatus(
     };
   }
 
-  const coords = isValidLocation(location) ? location : null;
   const base = {
     id: workOrder.id, ...tenantScope(actor.companyId),
     ...viewerFilter(actor), status: workOrder.status,
@@ -149,6 +130,11 @@ export async function changeStatus(
   const conflict = { ok: false, status: 409, error: "El estado del parte ha cambiado. Actualiza el parte." } as const;
 
   async function notify(status: "IN_PROGRESS" | "COMPLETED") {
+    try {
+      await saveCheck(actor, workOrderId, status, siteCheck, confirmed);
+    } catch {
+      console.warn("No se pudo guardar la comprobación del parte.");
+    }
     try {
       await publishNotice(actor, workOrderId, status, confirmed, queuedAt);
     } catch {
@@ -183,9 +169,6 @@ export async function changeStatus(
         status: target,
         completedAt: confirmed,
         values: check.values,
-        ...(coords
-          ? { endLatitude: coords.latitude, endLongitude: coords.longitude }
-          : {}),
       },
     });
 
@@ -201,9 +184,6 @@ export async function changeStatus(
       data: {
         status: target,
         startedAt: workOrder.startedAt ?? confirmed,
-        ...(coords
-          ? { startLatitude: coords.latitude, startLongitude: coords.longitude }
-          : {}),
       },
     });
 

@@ -18,11 +18,11 @@ function validKeys(p256dh: unknown, auth: unknown) {
 
 export async function POST(request: Request) {
   const session = await readSession();
-  if (!session) return apiError(403, "Abre tu sesión de oficina.");
+  if (!session) return apiError(403, "Abre tu sesión.");
   const { sessionId, user } = session;
   const actor = { userId: user.id, companyId: user.companyId, role: user.role };
   if (!request.headers.has("X-SignaJob-Owner") || !matchesSender(request, actor) || !canReadNotices(actor)) {
-    return apiError(403, "Abre tu sesión de oficina.");
+    return apiError(403, "Abre tu sesión.");
   }
   const body = await request.json().catch(() => null);
   const config = pushConfig();

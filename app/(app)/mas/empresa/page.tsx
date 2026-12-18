@@ -31,6 +31,11 @@ export default async function CompanyPage() {
           Ver documentos ↓
         </a>
       </header>
+      <Link href="/mas/empresa/geolocalizacion" prefetch={false}
+        className="tap flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface p-4 text-brand shadow-card hover:bg-brand-soft">
+        <span className="font-semibold">Geolocalización en partes</span>
+        <span className="text-sm">Desactivada · Ver política →</span>
+      </Link>
       <CompanyForm
         defaultValues={{
           name: company.name,

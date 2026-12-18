@@ -1,3 +1,6 @@
+import { SiteReviews } from "@/components/work-orders/site-reviews";
+import { activePolicy } from "@/lib/work-orders/site-service";
+import { ownerKey } from "@/lib/offline/owner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,7 +23,6 @@ import { requireSession } from "@/lib/auth/guards";
 import { assignWorkOrder } from "@/lib/team/actions";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
 import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
-import { formatCoordinates } from "@/lib/work-orders/format";
 import { linesTotalCents, listLines } from "@/lib/work-orders/lines";
 import { formatCents } from "@/lib/work-orders/money";
 import { getWorkOrder, listAssignableUsers } from "@/lib/work-orders/queries";
@@ -61,7 +63,11 @@ export default async function WorkOrderPage({
     notFound();
   }
 
-  const lines = await listLines(auth.company.id, workOrder.id);
+  const [lines, siteOptions] = await Promise.all([
+    listLines(auth.company.id, workOrder.id),
+    activePolicy(auth.company.id).catch(() => null),
+  ]);
+  const owner = ownerKey(auth.company.id, auth.user.id);
 
   const isOffice =
     auth.user.role === Role.ADMIN || auth.user.role === Role.MANAGER;
@@ -78,15 +84,6 @@ export default async function WorkOrderPage({
   );
   const hasTechnicianSignature = workOrder.attachments.some(
     (item) => item.kind === "SIGNATURE_TECHNICIAN",
-  );
-
-  const startCoords = formatCoordinates(
-    workOrder.startCoordinates?.latitude ?? null,
-    workOrder.startCoordinates?.longitude ?? null,
-  );
-  const endCoords = formatCoordinates(
-    workOrder.endCoordinates?.latitude ?? null,
-    workOrder.endCoordinates?.longitude ?? null,
   );
 
   return (
@@ -153,8 +150,9 @@ export default async function WorkOrderPage({
         ))}
       </nav>
 
+      {siteOptions && <SiteReviews key={owner + workOrder.id} workOrderId={workOrder.id} owner={owner} office={isOffice} />}
       <details>
-        <summary className="tap cursor-pointer py-3 text-sm font-semibold text-brand">Datos del parte y ubicación</summary>
+        <summary className="tap cursor-pointer py-3 text-sm font-semibold text-brand">Datos del parte</summary>
         <Card className="flex flex-col divide-y divide-line text-sm">
           {[
             { label: "Dirección", value: workOrder.clientAddress },
@@ -167,8 +165,6 @@ export default async function WorkOrderPage({
                   value: dateFormat.format(workOrder.completedAt),
                 }
               : null,
-            startCoords ? { label: "GPS inicio", value: startCoords } : null,
-            endCoords ? { label: "GPS fin", value: endCoords } : null,
           ]
             .filter((row): row is { label: string; value: string } => row !== null)
             .map((row) => (
@@ -318,7 +314,8 @@ export default async function WorkOrderPage({
           workOrderId={workOrder.id}
           status={workOrder.status}
           canCancel={isOffice}
-          withLocation
+          owner={owner}
+          siteOptions={isOffice ? null : siteOptions}
         />
       )}
     </>

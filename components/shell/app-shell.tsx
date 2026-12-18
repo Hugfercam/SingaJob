@@ -34,14 +34,14 @@ export function AppShell({
         <header className="sticky top-0 z-10 border-b border-line bg-surface shadow-card">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:px-10 lg:py-4">
             <Link href="/panel" className="flex min-w-0 items-center gap-2.5" title="Ir a Hoy">
-              <Image src="/brand/mark.png" alt="" width={36} height={36} className={`size-8 shrink-0 lg:hidden ${isOffice ? "max-[420px]:hidden" : "max-[360px]:hidden"}`} />
+              <Image src="/brand/mark.png" alt="" width={36} height={36} className="size-8 shrink-0 lg:hidden max-[420px]:hidden" />
               <div className="min-w-0">
                 <p className="truncate font-display text-lg font-bold text-brand lg:text-2xl">{companyName}</p>
                 <p className="truncate text-xs text-ink-soft">{userName} · {roleLabel(role)}</p>
               </div>
             </Link>
-            {isOffice && <NoticeBell owner={offlineOwner} />}
-            <DensityToggle compact={isOffice} />
+            <NoticeBell owner={offlineOwner} technician={!isOffice} />
+            <DensityToggle compact />
           </div>
           <OfflineIndicator />
         </header>

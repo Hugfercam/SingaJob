@@ -18,7 +18,7 @@ export async function POST(
 
   const { id } = await params;
 
-  let payload: { status?: unknown; location?: unknown };
+  let payload: { status?: unknown; check?: unknown };
 
   try {
     payload = await request.json();
@@ -26,9 +26,9 @@ export async function POST(
     return apiError(400, "No se pudo leer lo que se envió.");
   }
 
-  const status = typeof payload.status === "string" ? payload.status : "";
+  const status = typeof payload?.status === "string" ? payload.status : "";
   const result = await changeStatus(
-    actor, id, status, payload.location, request.headers.get("X-SignaJob-Queued-At"),
+    actor, id, status, request.headers.get("X-SignaJob-Queued-At"), payload?.check,
   );
 
   if (!result.ok) {

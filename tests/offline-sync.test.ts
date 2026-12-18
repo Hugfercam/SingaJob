@@ -145,3 +145,14 @@ it("adjunta la hora local al reproducir un estado desde la cola", async () => {
   await flushQueue(owner);
   expect(fetchMock.mock.calls[0][1].headers.get("X-SignaJob-Queued-At")).toBe("0");
 });
+
+it("reenvía solo el estado de partes antiguos y mantiene Jornada independiente", async () => {
+  const location = { latitude: 1, longitude: 2 };
+  add("p", "/api/partes/p/estado");
+  add("j", "/api/jornada");
+  items.get("p")!.body = { kind: "json", data: { status: "IN_PROGRESS", location } };
+  items.get("j")!.body = { kind: "json", data: { location } };
+  await flushQueue(owner);
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ status: "IN_PROGRESS" });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ location });
+});

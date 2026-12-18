@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NoticePreferences } from "@/components/pwa/notice-preferences";
+import { activePolicy } from "@/lib/work-orders/site-service";
 import { PushSettings } from "@/components/pwa/push-settings";
 import { ownerKey } from "@/lib/offline/owner";
 import { InstallButton } from "@/components/pwa/install-button";
@@ -17,7 +19,8 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function MorePage() {
-  const { user } = await requireSession();
+  const { user, company } = await requireSession();
+  const siteOptions = company?.id ? await activePolicy(company.id).catch(() => null) : null;
   const isOffice = user.role === Role.ADMIN || user.role === Role.MANAGER;
 
   const links = isOffice
@@ -57,10 +60,33 @@ export default async function MorePage() {
         ))}
       </Card>
 
+      <SectionTitle>Privacidad</SectionTitle>
+      <Card className="px-4">
+        <details>
+          <summary className="tap cursor-pointer py-3 font-semibold text-brand">
+            Ubicación al trabajar con partes
+          </summary>
+          <div className="flex flex-col gap-3 pb-4 text-sm leading-relaxed text-ink-soft">
+            <p><strong className="text-ink">{siteOptions ? "Verificación puntual disponible." : "Verificación desactivada."}</strong>{" "}
+              Puedes iniciar y cerrar un parte sin GPS, también sin cobertura.
+              {siteOptions && " Solo se consulta la posición al pulsar «Comprobar una vez». La oficina recibe el resultado y la hora."}
+            </p>
+            <p>Los nuevos albaranes y sus correos no incluyen las coordenadas de inicio y fin.
+              Los documentos anteriores pueden conservarlas. El fichaje de Jornada funciona por separado.</p>
+            <p>Si la empresa propone una comprobación, debe informarte antes. Podrás pedir una alternativa
+              sin móvil personal y una revisión humana si hay errores.</p>
+            <p>Para consultar tus datos, pedir una rectificación, limitar su uso o solicitar su supresión,
+              contacta con la administración de {company?.name ?? "tu empresa"}.
+              Indica el parte y la fecha, sin enviar tu ubicación.</p>
+          </div>
+        </details>
+      </Card>
+
       <SectionTitle>Aplicación</SectionTitle>
 
-      {isOffice && <PushSettings owner={ownerKey(user.companyId, user.id)} />}
       <InstallButton />
+      <NoticePreferences owner={ownerKey(user.companyId, user.id)} technician={!isOffice} />
+      <PushSettings owner={ownerKey(user.companyId, user.id)} />
 
       <p className="text-xs text-ink-soft">
         El botón <strong className="font-semibold">Modo obra</strong> de arriba

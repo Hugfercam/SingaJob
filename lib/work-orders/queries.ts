@@ -90,8 +90,6 @@ export type WorkOrderDetail = {
   startedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
-  startCoordinates: { latitude: number; longitude: number } | null;
-  endCoordinates: { latitude: number; longitude: number } | null;
   attachments: WorkOrderAttachment[];
 };
 
@@ -115,10 +113,6 @@ export async function getWorkOrder(
       startedAt: true,
       completedAt: true,
       createdAt: true,
-      startLatitude: true,
-      startLongitude: true,
-      endLatitude: true,
-      endLongitude: true,
       projectId: true,
       client: { select: { id: true, name: true, address: true, email: true } },
       project: { select: { name: true } },
@@ -155,17 +149,6 @@ export async function getWorkOrder(
     startedAt: workOrder.startedAt,
     completedAt: workOrder.completedAt,
     createdAt: workOrder.createdAt,
-    startCoordinates:
-      workOrder.startLatitude !== null && workOrder.startLongitude !== null
-        ? {
-            latitude: workOrder.startLatitude,
-            longitude: workOrder.startLongitude,
-          }
-        : null,
-    endCoordinates:
-      workOrder.endLatitude !== null && workOrder.endLongitude !== null
-        ? { latitude: workOrder.endLatitude, longitude: workOrder.endLongitude }
-        : null,
     attachments: workOrder.attachments,
   };
 }

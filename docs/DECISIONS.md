@@ -301,3 +301,66 @@ Solo las filas nuevas de la bandeja generan envíos tras la respuesta HTTP.
 El mensaje incluye el identificador del aviso y la transición. Un fallo de
 entrega deja el aviso en la campana, sin reintentos propios. Los mensajes
 ya aceptados por el proveedor pueden llegar tras cerrar sesión. Ver T-035.
+
+## D-020 — Preferencias por cuenta y asignación vigente (2026-12-18)
+
+Cada cuenta guarda las opciones de campana y push por evento y una franja
+diaria con zona horaria. La suscripción sigue siendo por sesión. La hora de
+confirmación en servidor determina si se omite el push, sin envío diferido.
+Los avisos exclusivos del móvil necesitan una fila oculta en la bandeja para
+autorizar la apertura del parte. El historial anterior conserva su visibilidad.
+
+Cada reparto recibe una clave única. El cambio de clave desvincula mediante
+ON UPDATE SET NULL el aviso anterior, incluso si el mismo técnico vuelve a
+recibir el parte. La consulta del técnico exige empresa, destinatario, vínculo
+vigente y asignación propia. Los avisos de asignación tienen estado nulo para
+distinguirlos de una transición real. Ver T-036.
+
+## D-021 — Privacidad en partes y política por empresa (2026-12-18)
+
+Se deja de pedir, persistir y representar la posición del móvil en los cambios
+de estado del parte. La cola de estados admite solo el estado. Los clientes
+antiguos aún pueden transmitir coordenadas, que la API descarta. Se mantienen
+los campos históricos sin consultarlos en la ficha ni en nuevos albaranes.
+Jornada queda separada. No se modifica la información ya distribuida.
+
+La política es un borrador de administración, aislado por sesión y empresa.
+El control de revisión evita sobrescrituras y el registro de acceso se escribe
+en la misma transacción, sin copiar el texto del borrador. Sin activación
+desde la interfaz ni la API. Se separan referencia de obra y resultado
+puntual futuro. El esquema reserva un resultado por parte y momento.
+La revisión de conservación y borrado es previa al uso real. Ver T-037.
+
+## D-022 — Proximidad en el dispositivo y revisión (2026-12-18)
+
+La referencia de obra se consulta bajo demanda para evitar comprobar una
+política revocada con datos en caché. Sin conexión se puede trabajar sin GPS.
+La posición puntual del móvil solo se utiliza en memoria para clasificar la
+lectura. La sincronización conserva la hora local y comprueba la vigencia de
+la política y de la referencia. Se limita la cola a campos conocidos.
+
+El resultado procede del cliente y no prueba presencia. El técnico puede
+solicitar una revisión mediante motivos predefinidos, sin texto libre. La
+oficina mantiene o descarta la lectura y la decisión se audita por separado.
+Una incidencia de verificación no bloquea la transición del parte. Ver T-038.
+
+## D-023 — Vista local de obras y comprobaciones en avisos (2026-12-18)
+
+El mapa utiliza referencias fijas de proyectos activos y cuenta partes en curso.
+La proyección local evita consultas cartográficas externas al abrirlo. Solo
+al elegir calles, el navegador solicita las teselas de la zona a OpenStreetMap.
+La opción se descarta al cerrar el mapa.
+
+La comprobación se resuelve en lectura para el aviso de inicio o cierre
+existente y para la última lectura de cada obra. Se consultan resultados
+vigentes con política habilitada y auditoría. Así se reflejan revisiones y
+caducidad sin copiar el resultado a la tabla de avisos ni al push. Ver T-039.
+
+## D-024 — Identidad e instalación de la PWA (2026-12-18)
+
+El manifiesto declara explícitamente la identidad anterior / para poder
+abrir /panel desde el icono sin cambiar de identidad. Las rutas privadas
+mantienen la comprobación de sesión. La oferta nativa se captura al inicio
+y se conserva en memoria mientras se navega. Solo el usuario la dispara.
+La tarjeta ofrece instrucciones cuando falta el evento y distingue la
+aceptación de la confirmación. Ver T-040.

@@ -47,7 +47,10 @@ it("mantiene los tres accesos de campo", () => {
 it.each(["ADMIN", "MANAGER", "TECHNICIAN"])("Más respeta los destinos de %s", async role => {
   state.role = role;
   const html = renderToStaticMarkup(await MorePage());
-  expect(html.includes("Avisos en este dispositivo")).toBe(role !== "TECHNICIAN");
+  expect(html).toContain("Avisos en este dispositivo");
+  expect(html).toContain("Mis notificaciones");
+  expect(html).toContain("Añadir a pantalla de inicio");
+  expect(html.indexOf("Añadir a pantalla de inicio")).toBeLessThan(html.indexOf("Mis notificaciones"));
   expect(html.includes('href="/mas/empresa"')).toBe(role === "ADMIN");
   for (const href of ["/presupuestos", "/equipo", "/plantillas"]) {
     expect(html.includes(`href="${href}"`)).toBe(role !== "TECHNICIAN");

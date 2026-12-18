@@ -5,7 +5,6 @@ import { tenantScope } from "@/lib/domain/tenant";
 import type { Role } from "@/lib/generated/prisma/client";
 import {
   checklistItems,
-  formatCoordinates,
   formatFieldValue,
 } from "@/lib/work-orders/format";
 import { readFieldDefinitions } from "@/lib/work-orders/fields";
@@ -58,10 +57,6 @@ export async function buildAlbaran({
       startedAt: true,
       completedAt: true,
       createdAt: true,
-      startLatitude: true,
-      startLongitude: true,
-      endLatitude: true,
-      endLongitude: true,
       client: { select: { name: true, address: true, phone: true, email: true } },
       project: { select: { name: true } },
       assignedTo: { select: { name: true } },
@@ -126,24 +121,6 @@ export async function buildAlbaran({
     }
   }
 
-  const coordinates: AlbaranData["coordinates"] = [];
-  const startCoords = formatCoordinates(
-    workOrder.startLatitude,
-    workOrder.startLongitude,
-  );
-  const endCoords = formatCoordinates(
-    workOrder.endLatitude,
-    workOrder.endLongitude,
-  );
-
-  if (startCoords) {
-    coordinates.push({ label: "Inicio (GPS)", value: startCoords });
-  }
-
-  if (endCoords) {
-    coordinates.push({ label: "Fin (GPS)", value: endCoords });
-  }
-
   const data: AlbaranData = {
     companyName: workOrder.company.name,
     companyCif: workOrder.company.cif,
@@ -159,7 +136,6 @@ export async function buildAlbaran({
     createdAt: workOrder.createdAt,
     startedAt: workOrder.startedAt,
     completedAt: workOrder.completedAt,
-    coordinates,
     fields: fields.map((field) => {
       const items =
         field.type === "CHECKLIST"
