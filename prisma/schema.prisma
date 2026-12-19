@@ -130,6 +130,7 @@ model Session {
 }
 
 model PushSubscription {
+  agendaDay DateTime? @db.Date
   id        String  @id @default(cuid())
   sessionId String  @unique
   session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -218,6 +219,7 @@ model Client {
   ownerId        String?
   lastContactAt  DateTime?
   nextFollowUpAt DateTime?
+  followUpKind   ClientNoteKind?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -235,6 +237,7 @@ model Client {
   @@index([companyId, name])
   @@index([companyId, status])
   @@index([companyId, lastContactAt])
+  @@index([companyId, nextFollowUpAt])
   @@map("clients")
 }
 

@@ -413,3 +413,17 @@ sobre la estimación manual y puede variar si se editan sus líneas. El valor
 del embudo sirve para seguimiento comercial y no representa ingresos.
 El identificador del formulario evita duplicar altas al reintentar y la
 versión impide sobrescribir cambios de otra persona sin recargar.
+
+## D-030 — Agenda comercial y recordatorio personal
+
+Se mantiene un próximo seguimiento por cliente y se usa el calendario de Madrid.
+La fecha existente sigue siendo válida aunque no tenga tipo. Registrar un
+contacto solo cierra un seguimiento general o del mismo tipo, de hoy o anterior.
+Las visitas futuras se conservan. El responsable es el de la ficha.
+
+Cada usuario de oficina activa voluntariamente el resumen. El cron de las
+08:00 UTC solo envía recuentos de hoy y atrasados a sus sesiones vigentes.
+Si el horario está silenciado se omite ese día. Se reserva el día en cada
+suscripción antes del envío para controlar ejecuciones simultáneas. Un fallo
+temporal libera la reserva para otra ejecución. Una interrupción tras reservar
+puede omitir el envío, por lo que la agenda sigue siendo la referencia.

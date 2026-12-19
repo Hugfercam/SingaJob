@@ -115,6 +115,11 @@ it("el worker muestra texto fijo y nunca abre una URL del mensaje", () => {
   expect(options).toMatchObject({ body: "Se ha cerrado un parte.", tag: "aviso-5" });
   handlers.notificationclick({ waitUntil: vi.fn(), notification: { ...options, close: vi.fn() } });
   expect(openWindow).toHaveBeenCalledWith("/panel#aviso-5");
+  handlers.push({ waitUntil: vi.fn(), data: { json: () => ({ status: "AGENDA", today: 3, overdue: 2, url: "https://example.org" }) } });
+  const agenda = showNotification.mock.calls[1][1];
+  expect(agenda).toMatchObject({ body: "Agenda comercial · Hoy 3 · Atrasados 2", tag: "agenda" });
+  handlers.notificationclick({ waitUntil: vi.fn(), notification: { ...agenda, close: vi.fn() } });
+  expect(openWindow).toHaveBeenLastCalledWith("/clientes/comercial/agenda?vista=dia&responsable=yo");
 });
 
 it("permite el alta del técnico y filtra los envíos por asignación vigente", async () => {

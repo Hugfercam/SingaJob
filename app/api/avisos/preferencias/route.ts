@@ -23,6 +23,7 @@ export async function PUT(request: Request) {
   if (!where) return apiError(403, "Revisa tu sesión.");
   const preferences = parsePreferences(await request.json().catch(() => null));
   if (!preferences) return apiError(400, "Revisa las opciones y el horario de silencio.");
+  if (where.role === "TECHNICIAN") preferences.agendaPush = false;
   const saved = await getPrisma().user.updateMany({ where, data: { noticePreferences: preferences } });
   return saved.count ? Response.json({ ok: true }) : apiError(403, "Revisa tu sesión.");
 }

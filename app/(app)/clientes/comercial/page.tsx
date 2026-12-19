@@ -68,6 +68,7 @@ export default async function CommercialPage() {
           <h1 className="font-display text-3xl font-bold text-brand @xl:text-4xl">Panel comercial</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/clientes/comercial/agenda" className={buttonClass({ variant: "secondary" })}>Agenda comercial</Link>
           <Link href="/clientes/comercial/embudo" className={buttonClass({ variant: "secondary" })}>Embudo de ventas</Link>
           <Link href="/presupuestos/nuevo" className={buttonClass({})}>+ Nuevo presupuesto</Link>
         </div>

@@ -2,11 +2,13 @@ export const events = ["IN_PROGRESS", "COMPLETED", "ASSIGNED"] as const;
 export type NoticeEvent = typeof events[number];
 type Channels = { bell: boolean; push: boolean };
 export type Preferences = Record<NoticeEvent, Channels> & {
+  agendaPush: boolean;
   quiet: { enabled: boolean; start: string; end: string; zone: string };
 };
 
 export function defaults(zone = "Europe/Madrid"): Preferences {
   return {
+    agendaPush: false,
     IN_PROGRESS: { bell: true, push: true },
     COMPLETED: { bell: true, push: true },
     ASSIGNED: { bell: true, push: true },
@@ -20,6 +22,8 @@ export function parsePreferences(value: unknown): Preferences | null {
   if (!value || typeof value !== "object") return null;
   const input = value as Preferences;
   const result = defaults();
+  if (input.agendaPush !== undefined && typeof input.agendaPush !== "boolean") return null;
+  result.agendaPush = input.agendaPush === true;
   for (const event of events) {
     const row = input[event];
     if (typeof row?.bell !== "boolean" || typeof row.push !== "boolean") return null;
@@ -41,12 +45,14 @@ export function parsePreferences(value: unknown): Preferences | null {
 
 export function channels(value: unknown, event: NoticeEvent, now: Date) {
   const prefs = parsePreferences(value) ?? defaults();
-  const { enabled, start, end, zone } = prefs.quiet;
   const row = prefs[event];
-  if (!enabled || !row.push) return row;
+  return row.push && isSilent(prefs.quiet, now) ? { ...row, push: false } : row;
+}
+
+export function isSilent({ enabled, start, end, zone }: Preferences["quiet"], now: Date) {
+  if (!enabled) return false;
   const time = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(now);
-  const silent = start < end ? time >= start && time < end : time >= start || time < end;
-  return { bell: row.bell, push: !silent };
+  return start < end ? time >= start && time < end : time >= start || time < end;
 }

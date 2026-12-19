@@ -175,7 +175,10 @@ Requiere la migración de apariencia antes del despliegue.
 - **13.3 · Ficha 360°.** [T-052](tasks/T-052-ficha-360.md) en local.
   Sin migración adicional. Recomendado publicar 13.1–13.3 juntas tras
   comprobar y aplicar la migración de 13.2 en la base de destino.
-- Propuestas siguientes en orden: 13.4 agenda, 13.5 seguimiento de presupuestos, 13.6 motivos de rechazo,
+- **13.4 · Agenda comercial.** [T-053](tasks/T-053-agenda.md) en local.
+  Publicar tras revisar las migraciones de 13.2 y 13.4, la configuración
+  de push y la tarea diaria. Verificar con una cuenta de ensayo.
+- Propuestas siguientes en orden: 13.5 seguimiento de presupuestos, 13.6 motivos de rechazo,
   13.7 estadísticas y 13.8 fidelización.
 - Indicar al cerrar cada fase si conviene desplegar o agrupar cambios y si
   hay que aplicar migraciones antes de publicar.

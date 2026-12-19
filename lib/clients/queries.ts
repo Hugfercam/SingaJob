@@ -132,6 +132,7 @@ export type ClientDetail = {
   contactPhone: string | null;
   ownerId: string | null;
   ownerName: string | null;
+  followUpKind: string | null;
   lastContactAt: Date | null;
   nextFollowUpAt: Date | null;
   createdAt: Date;
@@ -174,6 +175,7 @@ export async function getClientDetail(
       contactRole: true,
       contactPhone: true,
       ownerId: true,
+      followUpKind: true,
       owner: { select: { name: true } },
       lastContactAt: true,
       nextFollowUpAt: true,

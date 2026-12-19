@@ -21,6 +21,7 @@ import {
   clientStatusLabel,
   clientTypeLabel,
   attentionReason,
+  followUpType,
   clientStatusTone,
   whatsappLink,
 } from "@/lib/clients/domain";
@@ -116,7 +117,7 @@ export default async function ClientDetailPage({
           <Link href={edit + "#nextFollowUpAt"} className="flex items-center gap-4 rounded-card bg-brand p-panel text-paper shadow-card hover:bg-brand/95">
             <ClockIcon className="size-8 shrink-0" />
             <div className="flex-1 border-l border-paper/30 pl-4">
-              <p className="text-sm">Próximo seguimiento</p>
+              <p className="text-sm">{client.followUpKind ? followUpType(client.followUpKind) + " programada" : "Próximo seguimiento"}</p>
               <p className="font-display text-xl font-semibold @xl:text-2xl">
                 {client.nextFollowUpAt ? followDate.format(client.nextFollowUpAt) : "Programar seguimiento"}
               </p>

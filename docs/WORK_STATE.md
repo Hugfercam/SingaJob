@@ -6,13 +6,14 @@
 ## Última actualización
 - Fecha: 2026-12-18
 - Rama actual: `main`
-- Fase: 13.1–13.3 en local. El usuario confirmó el despliegue y funcionamiento de la 12.7. Sin comprobación directa en Neon.
+- Fase: 13.4 en local. Último despliegue confirmado por el usuario, 12.7. Sin comprobación directa en Neon.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-053](tasks/T-053-agenda.md) — Agenda y resumen opcional. 408 pruebas, lint y compilación correctos. Antes de publicar verificar migraciones de 13.2 y 13.4 en Neon y configuración de Vercel. Pendiente prueba en móvil real.
 - [T-052](tasks/T-052-ficha-360.md) — Ficha 360°. 397 pruebas, lint y compilación correctos. Publicación conjunta recomendada para 13.1–13.3 tras verificar las migraciones de Neon.
 - [T-051](tasks/T-051-embudo.md) — Embudo de ventas. Pendiente aplicar `20261220001000_opportunities` en la base de destino antes del despliegue.
 - [T-050](tasks/T-050-panel-comercial.md) — Panel comercial. 384 pruebas, lint y build correctos. Sin migración propia. Pendiente de publicación conjunta con las siguientes entregas del CRM.

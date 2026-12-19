@@ -108,24 +108,30 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let notice, status;
+  let notice, status, today, overdue;
   try {
-    ({ notice, status } = event.data.json());
+    ({ notice, status, today, overdue } = event.data.json());
   } catch {
     // Incluso un mensaje sin datos debe producir una notificación visible.
   }
+  const agenda = [today, overdue].every(n => Number.isSafeInteger(n) && n >= 0)
+    ? `Agenda comercial · Hoy ${today} · Atrasados ${overdue}`
+    : "Tienes seguimientos pendientes. Abre tu agenda comercial.";
   event.waitUntil(self.registration.showNotification("SignaJob", {
-    body: status === "ASSIGNED" ? "Tienes un parte asignado." :
+    body: status === "AGENDA" ? agenda :
+      status === "ASSIGNED" ? "Tienes un parte asignado." :
       status === "IN_PROGRESS" ? "Se ha iniciado un parte." :
       status === "COMPLETED" ? "Se ha cerrado un parte." : "Hay novedades en tus partes.",
     icon: "/icons/icon-192.png",
-    ...(Number.isSafeInteger(notice) ? { tag: "aviso-" + notice, data: { notice } } : {}),
+    ...(status === "AGENDA" ? { tag: "agenda", data: { agenda: true } } :
+      Number.isSafeInteger(notice) ? { tag: "aviso-" + notice, data: { notice } } : {}),
   }));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const id = event.notification.data?.notice;
-  const target = Number.isSafeInteger(id) && id > 0 ? "/panel#aviso-" + id : "/panel#avisos";
+  const target = event.notification.data?.agenda === true ? "/clientes/comercial/agenda?vista=dia&responsable=yo" :
+    Number.isSafeInteger(id) && id > 0 ? "/panel#aviso-" + id : "/panel#avisos";
   event.waitUntil(self.clients.openWindow(target));
 });

@@ -33,6 +33,7 @@ type Defaults = {
   contactPhone?: string | null;
   ownerId?: string | null;
   nextFollowUpAt?: string | null;
+  followUpKind?: string | null;
 };
 
 export function ClientForm({
@@ -243,6 +244,13 @@ export function ClientForm({
             </Field>
           </div>
 
+          <Field label="Tipo de seguimiento" htmlFor="followUpKind">
+            <select id="followUpKind" name="followUpKind" defaultValue={defaults?.followUpKind ?? ""} className={fieldClass}>
+              <option value="">Seguimiento general</option>
+              <option value="CALL">Llamada</option>
+              <option value="VISIT">Visita</option>
+            </select>
+          </Field>
           <Field label="Notas" htmlFor="notes">
             <textarea
               id="notes"

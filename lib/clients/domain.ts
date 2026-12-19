@@ -6,7 +6,17 @@ import type {
 
 import type { Tone } from "@/components/ui/primitives";
 
-const madridDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+export const madridDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+
+export function followUpDate(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < "1000-01-01") return null;
+  const date = new Date(day + "T09:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? date : null;
+}
+
+export function followUpType(kind: string | null) {
+  return kind === "CALL" ? "Llamada" : kind === "VISIT" ? "Visita" : "Seguimiento";
+}
 const madridHour = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23",
 });

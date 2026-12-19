@@ -49,6 +49,15 @@ it("guarda solo las preferencias de la cuenta activa y rechaza sesiones distinta
   });
 });
 
+it("solo permite activar el resumen comercial a oficina", async () => {
+  const enabled = { ...defaults(), agendaPush: true };
+  await PUT(request("a:t", enabled));
+  expect(f.user.updateMany.mock.calls[0][0].data.noticePreferences.agendaPush).toBe(false);
+  f.actor.mockResolvedValue({ ...tech, role: "MANAGER" });
+  await PUT(request("a:t", enabled));
+  expect(f.user.updateMany.mock.calls[1][0].data.noticePreferences.agendaPush).toBe(true);
+});
+
 it("rechaza datos incompletos, horas inválidas, franjas ambiguas y zonas inventadas", async () => {
   expect(parsePreferences({ ...defaults(), COMPLETED: { bell: "false" } })).toBeNull();
   for (const patch of [{ start: "24:00" }, { end: "20:00" }, { zone: "Unknown/Invalid" }]) {

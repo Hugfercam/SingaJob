@@ -11,7 +11,7 @@ import { tenantScope } from "@/lib/domain/tenant";
 import { readField } from "@/lib/forms";
 import { Role, type ClientStatus, type ClientType } from "@/lib/generated/prisma/client";
 
-import { isClientStatus, isClientType, isNoteKind, parseTags } from "./domain";
+import { followUpDate, nextMadridMidnight, isClientStatus, isClientType, isNoteKind, parseTags } from "./domain";
 
 const MAX_NAME_LENGTH = 120;
 const MAX_PHONE_LENGTH = 40;
@@ -75,6 +75,7 @@ type ClientValidation =
         contactPhone: string | null;
         ownerId: string | null;
         nextFollowUpAt: Date | null;
+        followUpKind: "CALL" | "VISIT" | null;
       };
     }
   | { ok: false; error: string; values: ClientFormValues };
@@ -164,13 +165,18 @@ function validateClient(formData: FormData): ClientValidation {
   let nextFollowUpAt: Date | null = null;
 
   if (followUpRaw) {
-    const parsed = new Date(`${followUpRaw}T09:00:00`);
+    const parsed = followUpDate(followUpRaw);
 
-    if (Number.isNaN(parsed.getTime())) {
+    if (!parsed) {
       return { ok: false, error: "Esa fecha de seguimiento no es válida.", values };
     }
 
     nextFollowUpAt = parsed;
+  }
+
+  const kind = readField(formData, "followUpKind");
+  if (kind !== "" && kind !== "CALL" && kind !== "VISIT") {
+    return { ok: false, error: "Revisa el tipo de seguimiento.", values };
   }
 
   return {
@@ -192,6 +198,7 @@ function validateClient(formData: FormData): ClientValidation {
       contactPhone,
       ownerId,
       nextFollowUpAt,
+      followUpKind: nextFollowUpAt && kind ? kind : null,
     },
   };
 }
@@ -230,6 +237,7 @@ export async function createClient(
   });
 
   revalidatePath("/clientes");
+  revalidatePath("/clientes/comercial/agenda");
   redirect(`/clientes/${client.id}`);
 }
 
@@ -267,6 +275,8 @@ export async function updateClient(
   }
 
   revalidatePath("/clientes");
+  revalidatePath("/clientes/comercial/agenda");
+  revalidatePath("/clientes/comercial");
   revalidatePath(`/clientes/${clientId}`);
   redirect(`/clientes/${clientId}`);
 }
@@ -329,14 +339,25 @@ export async function addClientNote(
       ? []
       : [
           prisma.client.update({
-            where: { id: client.id },
-            data: { lastContactAt: now, nextFollowUpAt: null },
+            where: { id: client.id, ...tenantScope(auth.company.id) },
+            data: { lastContactAt: now },
+          }),
+          // Un contacto no cancela citas futuras ni una visita pendiente por una llamada.
+          prisma.client.updateMany({
+            where: {
+              id: client.id, ...tenantScope(auth.company.id),
+              nextFollowUpAt: { lt: nextMadridMidnight(now) },
+              OR: [{ followUpKind: null }, { followUpKind: kind }],
+            },
+            data: { nextFollowUpAt: null, followUpKind: null },
           }),
         ]),
   ]);
 
   revalidatePath(`/clientes/${clientId}`);
   revalidatePath("/clientes");
+  revalidatePath("/clientes/comercial/agenda");
+  revalidatePath("/clientes/comercial");
 
   return { ok: true };
 }

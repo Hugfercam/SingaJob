@@ -59,6 +59,7 @@ export default async function EditClientPage({
           contactRole: client.contactRole,
           contactPhone: client.contactPhone,
           ownerId: client.ownerId,
+          followUpKind: client.followUpKind,
           nextFollowUpAt: client.nextFollowUpAt
             ? client.nextFollowUpAt.toISOString().slice(0, 10)
             : null,
