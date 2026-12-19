@@ -113,7 +113,7 @@ export function NoticePreferences({ owner, technician }: { owner: string; techni
               <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={prefs.agendaPush}
                 onChange={e => edit({ ...prefs, agendaPush: e.target.checked })} />
             </label>
-            <p className="text-sm text-ink-soft">Aviso por la mañana si tienes seguimientos para hoy o atrasados. Activa los avisos en este dispositivo. Durante el horario de silencio se omite el resumen.</p>
+            <p className="text-sm text-ink-soft">Aviso por la mañana si tienes seguimientos para hoy, atrasados o presupuestos para revisar. Activa los avisos en este dispositivo. Durante el horario de silencio se omite el resumen.</p>
           </div>}
           {rows.some(event => prefs[event].push && !prefs[event].bell) && (
             <p className="text-sm text-ink-soft">Si eliges solo móvil, activa los avisos en cada dispositivo. Esos avisos no aparecerán en la campana.</p>

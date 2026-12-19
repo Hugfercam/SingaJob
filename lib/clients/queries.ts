@@ -107,6 +107,7 @@ export type ClientWorkOrder = {
 };
 
 export type ClientNoteRow = {
+  quoteId?: string | null;
   id: string;
   kind: ClientNoteKind;
   body: string;
@@ -219,6 +220,7 @@ export async function getClientDetail(
           body: true,
           occurredAt: true,
           authorId: true,
+          quoteId: true,
         },
       },
     },
@@ -269,6 +271,7 @@ export async function getClientDetail(
       id: note.id,
       kind: note.kind,
       body: note.body,
+      quoteId: note.quoteId,
       occurredAt: note.occurredAt,
       authorName: note.authorId ? (authorNameById.get(note.authorId) ?? null) : null,
     })),

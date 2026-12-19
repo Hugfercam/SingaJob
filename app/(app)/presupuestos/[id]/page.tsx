@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { QuoteActions } from "@/components/quotes/quote-actions";
+import { QuoteFollowUp } from "@/components/quotes/quote-follow-up";
+import { canFollowUp } from "@/lib/quotes/follow-up";
 import { QuoteLineForm } from "@/components/quotes/quote-line-form";
 import { buttonClass, Card, SectionTitle, StatusBadge } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
@@ -78,7 +80,11 @@ export default async function QuoteDetailPage({
           {" · IVA "}
           {quote.taxRate}%
         </p>
-        <a href="#documento" className="tap inline-flex items-center self-start text-sm font-medium text-brand underline @3xl:hidden">Total, PDF y seguimiento ↓</a>
+        <div className="flex flex-wrap gap-3">
+          <a href="#documento" className="tap inline-flex items-center text-sm font-medium text-brand underline @3xl:hidden">Total y PDF ↓</a>
+          {(canFollowUp(quote) || !!quote.followUps.length) &&
+            <a href="#seguimiento" className="tap inline-flex items-center text-sm font-medium text-brand underline">Seguimiento comercial ↓</a>}
+        </div>
       </header>
 
       <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -221,6 +227,7 @@ export default async function QuoteDetailPage({
           </Card>
         </aside>
       </div>
+      <QuoteFollowUp quote={quote} company={company.name} now={new Date()} />
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { QuoteReminders } from "@/components/quotes/quote-reminders";
+import { quoteReminders } from "@/lib/quotes/reminders";
 import { AgendaForm } from "@/components/clients/agenda-form";
 import { buttonClass, Card, controlClass, StatusBadge } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
@@ -20,9 +22,12 @@ export default async function AgendaPage({ searchParams }: {
 }) {
   const { company, user } = await requireRole(Role.ADMIN, Role.MANAGER);
   const params = await searchParams;
-  const agenda = await getAgenda(company.id, user.id, params);
+  const now = new Date();
+  const agenda = await getAgenda(company.id, user.id, params, now);
   const { today, day, week, daily, owners, clients, filter, byDay, outside } = agenda;
   const selected = clients.find(c => c.id === params.cliente)?.id ?? "";
+  const reminders = agenda.days.includes(today) ? await quoteReminders(company.id, now,
+    filter === "yo" ? user.id : filter === "sin" ? null : filter || undefined) : [];
   const move = daily ? 1 : 7;
   function url(fecha: string, single = daily, clientId?: string) {
     const query = new URLSearchParams({ fecha, vista: single ? "dia" : "semana" });
@@ -121,6 +126,7 @@ export default async function AgendaPage({ searchParams }: {
           .sort((a, b) => a.name.localeCompare(b.name, "es"))} />
         : <Link className={small} href="/clientes/nuevo">+ Nuevo cliente</Link>}
 
+      <QuoteReminders rows={reminders} />
       {!!outside.length && <details className="rounded-card border border-danger/30 bg-surface px-4">
         <summary className="tap cursor-pointer py-3 font-semibold text-danger">Atrasados fuera de esta vista · {outside.length}</summary>
         {appointments(outside)}

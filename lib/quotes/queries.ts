@@ -89,6 +89,10 @@ export type QuoteDetail = {
   clientId: string;
   clientName: string;
   clientEmail: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  clientPhone: string | null;
+  followUps: { id: string; occurredAt: Date; kind: import("@/lib/generated/prisma/client").ClientNoteKind; body: string }[];
   projectId: string | null;
   projectName: string | null;
   validUntil: Date | null;
@@ -124,7 +128,12 @@ export async function getQuoteDetail(
       decidedAt: true,
       convertedWorkOrderId: true,
       createdAt: true,
-      client: { select: { name: true, email: true } },
+      client: { select: { name: true, email: true, contactName: true, contactPhone: true, phone: true } },
+      followUps: {
+        where: tenantScope(companyId),
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        select: { id: true, occurredAt: true, kind: true, body: true },
+      },
       project: { select: { id: true, name: true } },
       lines: {
         orderBy: { createdAt: "asc" },
@@ -147,6 +156,9 @@ export async function getQuoteDetail(
     ...quote,
     clientName: quote.client.name,
     clientEmail: quote.client.email,
+    contactName: quote.client.contactName,
+    contactPhone: quote.client.contactPhone,
+    clientPhone: quote.client.phone,
     projectName: quote.project?.name ?? null,
     projectId: quote.project?.id ?? null,
     expired: isQuoteExpired(quote, new Date()),

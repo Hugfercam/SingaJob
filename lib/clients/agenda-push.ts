@@ -1,6 +1,7 @@
 import { sendNotification } from "web-push";
 import { IDLE_DAYS } from "@/lib/auth/session";
 import { getPrisma } from "@/lib/db";
+import { quoteReminders } from "@/lib/quotes/reminders";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { isSilent, parsePreferences } from "@/lib/work-orders/notice-preferences";
 import { pushConfig, validEndpoint } from "@/lib/work-orders/push";
@@ -37,15 +38,23 @@ export async function sendAgendaDigests(now = new Date()) {
       const prefs = parsePreferences(user.noticePreferences);
       if (!prefs?.agendaPush || isSilent(prefs.quiet, now) || !validEndpoint(endpoint)) return;
       const where = { companyId: user.companyId, ownerId: user.id, nextFollowUpAt: { lt: cutoff } };
-      const due = await db.client.findMany({ where, select: { nextFollowUpAt: true } });
-      if (!due.length) return;
+      const [due, reminders] = await Promise.all([
+        db.client.findMany({ where, select: { nextFollowUpAt: true } }),
+        quoteReminders(user.companyId, now, user.id),
+      ]);
+      if (!due.length && !reminders.length) return;
+      const assigned = reminders.length ? {
+        companyId: user.companyId, ownerId: user.id,
+        quotes: { some: { companyId: user.companyId, id: { in: reminders.map(q => q.id) },
+          status: { in: ["SENT" as const, "EXPIRED" as const] }, convertedWorkOrderId: null } },
+      } : where;
       const pending = due.filter(c => c.nextFollowUpAt && madridDay.format(c.nextFollowUpAt) === today).length;
 
       // Reserva atómica por dispositivo. Volver a validar sesión, preferencias y asignación.
       const current = { id, sessionId, endpoint, auth, p256dh };
       const claim = await db.pushSubscription.updateMany({
         where: { ...current, AND: [eligible, { session: { user: {
-          id: user.id, companyId: user.companyId, ownedClients: { some: where },
+          id: user.id, companyId: user.companyId, ownedClients: { some: assigned },
           noticePreferences: { equals: user.noticePreferences as Prisma.InputJsonValue },
         } } }] },
         data: { agendaDay },
@@ -53,7 +62,8 @@ export async function sendAgendaDigests(now = new Date()) {
       if (!claim.count) return;
       try {
         await sendNotification({ endpoint, keys: { auth, p256dh } },
-          JSON.stringify({ status: "AGENDA", today: pending, overdue: due.length - pending }),
+          JSON.stringify({ status: "AGENDA", today: pending, overdue: due.length - pending,
+            ...(reminders.length ? { quotes: reminders.length } : {}) }),
           { vapidDetails: config, TTL: 900, timeout: 5000 });
         report.sent++;
       } catch (error) {

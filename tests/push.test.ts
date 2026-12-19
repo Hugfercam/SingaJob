@@ -120,6 +120,8 @@ it("el worker muestra texto fijo y nunca abre una URL del mensaje", () => {
   expect(agenda).toMatchObject({ body: "Agenda comercial · Hoy 3 · Atrasados 2", tag: "agenda" });
   handlers.notificationclick({ waitUntil: vi.fn(), notification: { ...agenda, close: vi.fn() } });
   expect(openWindow).toHaveBeenLastCalledWith("/clientes/comercial/agenda?vista=dia&responsable=yo");
+  handlers.push({ waitUntil: vi.fn(), data: { json: () => ({ status: "AGENDA", today: 0, overdue: 0, quotes: 4 }) } });
+  expect(showNotification.mock.calls[2][1].body).toContain("Presupuestos 4");
 });
 
 it("permite el alta del técnico y filtra los envíos por asignación vigente", async () => {

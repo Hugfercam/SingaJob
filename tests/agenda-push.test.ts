@@ -6,7 +6,7 @@ import { defaults, parsePreferences } from "@/lib/work-orders/notice-preferences
 
 const f = vi.hoisted(() => ({
   pushSubscription: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
-  client: { findMany: vi.fn() }, config: vi.fn(), send: vi.fn(),
+  client: { findMany: vi.fn() }, quote: { findMany: vi.fn() }, config: vi.fn(), send: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ getPrisma: () => f }));
 vi.mock("@/lib/auth/session", () => ({ IDLE_DAYS: 7 }));
@@ -18,6 +18,7 @@ const device = { id: "p", sessionId: "s", endpoint: "mock", session: { user: { c
 const table = f.pushSubscription;
 beforeEach(() => {
   vi.resetAllMocks();
+  f.quote.findMany.mockResolvedValue([]);
   f.config.mockReturnValue({});
   table.findMany.mockResolvedValue([device]);
   table.updateMany.mockResolvedValue({ count: 1 });
@@ -57,6 +58,20 @@ it("reserva una vez por dispositivo y día, filtra por empresa y envía solo rec
   expect(claim.where.AND[1].session.user).toMatchObject({ companyId: "a", id: "u", ownedClients: { some: { companyId: "a", ownerId: "u" } } });
   expect(f.send).toHaveBeenCalledTimes(1);
   expect(JSON.parse(f.send.mock.calls[0][1])).toEqual({ status: "AGENDA", today: 1, overdue: 1 });
+});
+
+it("incluye presupuestos sin citas y solo envía el recuento al responsable", async () => {
+  f.client.findMany.mockResolvedValue([]);
+  f.quote.findMany.mockResolvedValue([{
+    id: "q", companyId: "a", status: "SENT", sentAt: new Date("2026-03-20"), validUntil: null,
+    client: { name: "Olivo" }, followUps: [], convertedWorkOrderId: null,
+  }]);
+  await sendAgendaDigests(now);
+  expect(f.quote.findMany.mock.calls[0][0].where.client).toEqual({ companyId: "a", ownerId: "u" });
+  expect(table.updateMany.mock.calls[0][0].where.AND[1].session.user.ownedClients.some).toMatchObject({
+    companyId: "a", ownerId: "u", quotes: { some: { companyId: "a", id: { in: ["q"] } } },
+  });
+  expect(JSON.parse(f.send.mock.calls[0][1])).toEqual({ status: "AGENDA", today: 0, overdue: 0, quotes: 1 });
 });
 
 it("respeta opciones antiguas, silencio, destinos inválidos y días sin citas", async () => {

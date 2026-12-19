@@ -246,6 +246,7 @@ model Client {
 // Es la memoria de la relación: quién habló, cuándo y de qué. La pestaña de
 // actividad se construye con esto.
 model ClientNote {
+  quoteId    String?
   id         String          @id @default(cuid())
   companyId  String
   clientId   String
@@ -256,7 +257,9 @@ model ClientNote {
   createdAt  DateTime        @default(now())
 
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  quote  Quote? @relation(fields: [companyId, clientId, quoteId], references: [companyId, clientId, id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@index([quoteId, occurredAt])
   @@index([clientId, occurredAt])
   @@map("client_notes")
 }
@@ -526,6 +529,7 @@ model Quote {
   convertedWorkOrder WorkOrder? @relation("QuoteConverted", fields: [convertedWorkOrderId], references: [id], onDelete: SetNull)
   lines              QuoteLine[]
   opportunity        Opportunity?
+  followUps          ClientNote[]
 
   @@unique([companyId, clientId, id])
   @@unique([companyId, number])

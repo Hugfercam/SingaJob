@@ -24,6 +24,13 @@ it("aplica las migraciones y protege las relaciones entre empresa, cliente y pre
     await expect(insert("c", "q")).rejects.toMatchObject({ code: "23505" });
     await expect(insert("d", "q")).rejects.toMatchObject({ code: "23503" });
     await expect(insert("e", null)).rejects.toMatchObject({ code: "23503" });
+    const note = (company: string, client: string, quote: string | null) => db.query(`
+      INSERT INTO client_notes (id,"companyId","clientId","quoteId",body)
+      VALUES (gen_random_uuid()::text,$1,$2,$3,'Contacto')`, [company, client, quote]);
+    await note("a", "c", null);
+    await note("a", "c", "q");
+    await expect(note("a", "d", "q")).rejects.toMatchObject({ code: "23503" });
+    await expect(note("b", "e", "q")).rejects.toMatchObject({ code: "23503" });
     expect((await db.query("SELECT stage, version FROM opportunities")).rows).toEqual(
       Array(3).fill({ stage: "POTENTIAL", version: 0 }),
     );

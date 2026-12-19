@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { QuoteReminders } from "@/components/quotes/quote-reminders";
+import { quoteReminders } from "@/lib/quotes/reminders";
 import { buttonClass, Card, SectionTitle, StatusBadge } from "@/components/ui/primitives";
 import { requireRole } from "@/lib/auth/guards";
 import { commercialPanel, type CommercialPanel } from "@/lib/clients/commercial";
@@ -59,7 +61,10 @@ function Quotes({ rows }: { rows: CommercialPanel["pending"] }) {
 
 export default async function CommercialPage() {
   const { company } = await requireRole(Role.ADMIN, Role.MANAGER);
-  const { dated, overdue, unscheduled, pending, expired, totalCents } = await commercialPanel(company.id);
+  const now = new Date();
+  const [{ dated, overdue, unscheduled, pending, expired, totalCents }, reminders] = await Promise.all([
+    commercialPanel(company.id, now), quoteReminders(company.id, now),
+  ]);
   return (
     <div className="@container flex min-w-0 flex-col gap-5 wrap-anywhere">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -86,6 +91,7 @@ export default async function CommercialPage() {
         </div>
       </section>
 
+      <QuoteReminders rows={reminders} />
       <div className="grid items-start gap-5 @4xl:grid-cols-2">
         <Card as="section" className="min-w-0 p-panel">
           <SectionTitle>Seguimientos · {dated.length}</SectionTitle>

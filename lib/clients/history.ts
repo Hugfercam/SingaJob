@@ -25,6 +25,7 @@ export function clientHistory(
     label: noteKindLabel(note.kind),
     body: note.body,
     author: note.authorName,
+    href: note.quoteId ? "/presupuestos/" + note.quoteId + "#seguimiento" : undefined,
   }));
 
   for (const quote of quotes) {

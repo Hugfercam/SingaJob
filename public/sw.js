@@ -108,14 +108,15 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let notice, status, today, overdue;
+  let notice, status, today, overdue, quotes;
   try {
-    ({ notice, status, today, overdue } = event.data.json());
+    ({ notice, status, today, overdue, quotes } = event.data.json());
   } catch {
     // Incluso un mensaje sin datos debe producir una notificación visible.
   }
   const agenda = [today, overdue].every(n => Number.isSafeInteger(n) && n >= 0)
-    ? `Agenda comercial · Hoy ${today} · Atrasados ${overdue}`
+    ? `Agenda comercial · Hoy ${today} · Atrasados ${overdue}` +
+      (Number.isSafeInteger(quotes) && quotes > 0 ? ` · Presupuestos ${quotes}` : "")
     : "Tienes seguimientos pendientes. Abre tu agenda comercial.";
   event.waitUntil(self.registration.showNotification("SignaJob", {
     body: status === "AGENDA" ? agenda :

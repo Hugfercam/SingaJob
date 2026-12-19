@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { NavPending } from "@/components/shell/nav-pending";
+
 const icons = {
   home: "M3 11.5 12 4l9 7.5M5.5 10v9h5v-5h3v5h5v-9",
   clip: "M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 11h8m-8 4h6",
@@ -62,6 +64,7 @@ export function Nav({ isOffice, corporateName }: { isOffice: boolean; corporateN
           </svg>
           {item.label}
           {mobile && active && <span aria-hidden="true" style={{ backgroundColor: "var(--app-indicator, var(--color-accent-ink))" }} className="absolute inset-x-1/4 top-0 h-1 rounded-b-full bg-accent-ink" />}
+          <NavPending />
         </Link>
       );
     });

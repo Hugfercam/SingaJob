@@ -7,7 +7,7 @@ import { addClientNote } from "@/lib/clients/actions";
 import { followUpDate } from "@/lib/clients/domain";
 
 const f = vi.hoisted(() => ({
-  role: vi.fn(),
+  role: vi.fn(), quote: { findMany: vi.fn() },
   client: { findMany: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   user: { findMany: vi.fn(), findFirst: vi.fn() },
   clientNote: { create: vi.fn() }, $transaction: vi.fn(),
@@ -22,6 +22,7 @@ const now = new Date("2026-03-29T22:30:00Z");
 const base = { name: "Olivo", updatedAt: now, ownerId: "u", followUpKind: "CALL", phone: "600000001" };
 beforeEach(() => {
   vi.resetAllMocks();
+  f.quote.findMany.mockResolvedValue([]);
   vi.useFakeTimers().setSystemTime(now);
   f.role.mockResolvedValue({ company: { id: "a" }, user: { id: "u" } });
   f.user.findMany.mockResolvedValue([{ id: "u", name: "Ana" }]);

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 
@@ -125,7 +126,7 @@ export async function createSession(
  * Devuelve `null` ante cualquier anomalía (sin cookie, token desconocido,
  * caducado, inactivo o usuario desactivado) y borra la sesión inservible.
  */
-export async function readSession(
+async function readSessionUncached(
   options: { requestTime?: boolean } = {},
 ): Promise<AuthContext | null> {
   // `connection()` marca la petición como dinámica y evita el aviso de Next 16
@@ -197,6 +198,25 @@ export async function readSession(
     },
     company: session.user.company,
   };
+}
+
+/**
+ * Versión cacheada por petición.
+ *
+ * El layout privado y la página llaman a `requireSession()` en la misma
+ * navegación. Sin esto, la sesión se consulta (y se toca) dos veces contra la
+ * base en cada cambio de pantalla. `cache` de React la resuelve una sola vez
+ * por petición; el argumento es un booleano para que el mismo valor reutilice
+ * la entrada.
+ */
+const cachedReadSession = cache((requestTime: boolean) =>
+  readSessionUncached({ requestTime }),
+);
+
+export function readSession(
+  options: { requestTime?: boolean } = {},
+): Promise<AuthContext | null> {
+  return cachedReadSession(Boolean(options.requestTime));
 }
 
 /** Destruye la sesión actual en el servidor y borra la cookie. */
