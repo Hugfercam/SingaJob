@@ -6,13 +6,15 @@
 ## Última actualización
 - Fecha: 2026-12-18
 - Rama actual: `main`
-- Fase: 11.0 y 11.4–11.7 en local con verificación desactivada. Pendientes migraciones 11.4, 11.5 y 11.6. Último despliegue comunicado por el usuario, 11.3.
+- Fase: 12.7 en local. El usuario confirmó el despliegue de 12.1–12.5 y la subida de logotipo. Sin comprobación directa en Neon.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-049](tasks/T-049-apariencia.md) — Apariencia del equipo. 379 pruebas, lint y build correctos. Pendiente migración 20261219003000_company_appearance en Neon antes de desplegar y prueba con sesiones reales.
+- [T-048](tasks/T-048-vista-previa.md) — estudio de documentos y correo. 367 pruebas, compilación y lint correctos. Sin nueva migración. Pendiente comprobar la descarga con sesión real.
 - [T-047](tasks/T-047-correo-marca.md) — 12.5 en local. 361 pruebas, lint y compilación correctos. Envío simulado. Verificar migraciones de 12.2 y 12.4 antes de publicar y probar la recepción real.
 - [T-046](tasks/T-046-condiciones.md) — 12.4 preparada en local. 355 pruebas, lint y compilación correctos. Verificar en Neon las migraciones 12.2 y 12.4 antes de publicar y probar con cuenta de ensayo.
 - [T-045](tasks/T-045-pdf-marca.md) — PDF con marca en local. 348 pruebas, lint y compilación correctos. Verificar la migración de 12.2 en Neon antes de desplegar. Pendiente prueba integrada.

@@ -12,6 +12,8 @@ type Sender = {
   thanks?: string | null;
   footer?: string | null;
   note?: string;
+  /** Solo para la vista local aislada, sin petición de imagen externa. */
+  previewLogo?: string;
 };
 
 const date = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
@@ -25,6 +27,9 @@ function documentEmail(sender: Sender, doc: {
   const inline = bytes?.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
     ? { filename: "logotipo.png", content: bytes.toString("base64"), content_type: "image/png", content_id: "logo-empresa" }
     : undefined;
+  const logoSrc = inline ? "cid:" + inline.content_id :
+    custom && sender.previewLogo && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(sender.previewLogo)
+      ? sender.previewLogo : null;
   const contact = [companyPhone && "Tel. " + companyPhone, companyAddress].filter((v): v is string => !!v);
   const subject = doc.subject.replace(/[\r\n]+/g, " ");
   const text = [
@@ -44,7 +49,7 @@ function documentEmail(sender: Sender, doc: {
         <tr><td bgcolor="${fill.backgroundColor}" style="padding:20px 24px;border-radius:13px 13px 0 0;border-bottom:5px solid ${accent}">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed">
             <tr>
-              ${inline ? `<td width="84" style="padding-right:12px"><div style="background:white;padding:6px;border-radius:8px"><img width="72" alt="" src="cid:${inline.content_id}" style="display:block;width:72px;height:auto;max-height:72px;object-fit:contain;border:0"></div></td>` : ""}
+              ${logoSrc ? `<td width="84" style="padding-right:12px"><div style="background:white;padding:6px;border-radius:8px"><img width="72" alt="" src="${logoSrc}" style="display:block;width:72px;height:auto;max-height:72px;object-fit:contain;border:0"></div></td>` : ""}
               <td style="font:bold 21px/1.2 Georgia,serif;color:${fill.color};overflow-wrap:anywhere">${esc(companyName)}</td>
             </tr>
           </table>

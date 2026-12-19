@@ -1,109 +1,160 @@
-import { quoteTerms, suggestedValidity, type CommercialDraft } from "@/lib/company/commercial";
-import Image from "next/image";
-import { defaultBrand, documentColors, type Brand } from "@/lib/company/brand";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Brand } from "@/lib/company/brand";
+import { emptyCommercial, type CommercialDraft } from "@/lib/company/commercial";
+import { sampleDocument, type CompanyIdentity } from "@/lib/company/sample";
+import { samplePdf } from "@/lib/company/sample-pdf";
+import { Button, Card, SectionTitle } from "@/components/ui/primitives";
+import { SampleEmail, SampleSheet } from "./sample-sheet";
 
-import { Card, SectionTitle } from "@/components/ui/primitives";
+export type { CompanyIdentity } from "@/lib/company/sample";
 
-export type CompanyIdentity = {
-  name: string;
-  cif: string;
-  address: string;
-  phone: string;
+function Toggle({ label, options, second, change }: {
+  label: string; options: [string, string]; second: boolean; change: (next: boolean) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 rounded-control bg-paper p-1">
+      {options.map((name, index) => (
+        <button type="button" key={name} aria-pressed={second === Boolean(index)}
+          onClick={() => change(Boolean(index))}
+          className="tap flex-auto rounded-control px-2 text-sm font-semibold text-brand hover:bg-surface aria-pressed:bg-brand aria-pressed:text-paper">
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Conservar el ancho simulado incluso en teléfonos pequeños o con modo obra.
+function SampleFrame({ width, children }: { width: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const parent = box.current;
+    const child = surface.current;
+    if (!parent || !child || !width) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) child.style.zoom = String(Math.min(1, entry.contentRect.width / width));
+    });
+    observer.observe(parent);
+    return () => {
+      observer.disconnect();
+      child.style.zoom = "";
+    };
+  }, [width]);
+
+  return (
+    <div ref={box} className="min-w-0 overflow-x-auto rounded-control border border-line bg-brand-soft p-2 @xl:p-4">
+      <div ref={surface} className="@container mx-auto" style={{ width: width || "100%" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+type Props = {
+  company: CompanyIdentity;
+  dirty?: boolean;
+  commercial?: CommercialDraft;
+  brand?: Brand;
 };
 
-const documents = ["Presupuesto", "Albarán"] as const;
+export function DocumentPreview({ company, dirty, brand, commercial = emptyCommercial }: Props) {
+  const [order, setOrder] = useState(false);
+  const [email, setEmail] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const data = sampleDocument(company, commercial);
 
-export function DocumentPreview({ company, dirty = false, brand, commercial }: { commercial?: CommercialDraft; company: CompanyIdentity; dirty?: boolean; brand?: Brand }) {
-  const [document, setDocument] = useState<(typeof documents)[number]>("Presupuesto");
-  const days = Number(commercial?.validityDays);
-  const validity = Number.isInteger(days) && days > 0 && days <= 365
-    ? suggestedValidity(days, new Date("2026-12-17T12:00:00Z")).split("-").reverse().join("/") : "";
-  const terms = quoteTerms(commercial);
-  const quote = document === "Presupuesto";
-  const { accent, fill, heading } = documentColors(brand, quote ? defaultBrand.primary : "#14532D");
+  useEffect(() => {
+    if (expanded) dialog.current?.showModal();
+  }, [expanded]);
+
+  async function download() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.set("kind", order ? "order" : "quote");
+      for (const [key, value] of Object.entries({ ...company, ...commercial })) form.set(key, value);
+      if (brand) {
+        form.set("primary", brand.primary);
+        form.set("secondary", brand.secondary);
+        if (brand.logo) {
+          if (!/^data:image\/(png|jpeg|webp);base64,/.test(brand.logo)) throw new Error();
+          form.set("logo", await (await fetch(brand.logo)).blob(), "logo");
+        }
+      }
+      const result = await samplePdf(form);
+      if (!result.bytes) {
+        setError(result.error);
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([result.bytes], { type: "application/pdf" }));
+      link.download = order ? "muestra-albaran.pdf" : "muestra-presupuesto.pdf";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } catch {
+      setError("No se pudo generar la muestra. Comprueba tu conexión y vuelve a intentarlo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function studio(large: boolean) {
+    return (
+      <>
+        <div className={large ? "sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-surface py-1" : "flex flex-wrap items-center justify-between gap-2"}>
+          <SectionTitle>Vista previa</SectionTitle>
+          {dirty && <span className="text-sm font-medium text-warn">Sin guardar</span>}
+          <Button type="button" size="sm" variant="secondary" onClick={() => {
+            if (large) dialog.current?.close();
+            else {
+              setMobile(window.innerWidth < 840);
+              setExpanded(true);
+            }
+          }}>{large ? "Cerrar" : "Ampliar"}</Button>
+        </div>
+        <Toggle label="Tipo de documento" options={["Presupuesto", "Albarán"]} second={order} change={setOrder} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Toggle label="Contenido" options={["Documento", "Correo"]} second={email} change={setEmail} />
+          {large && <Toggle label="Ancho de la muestra" options={["Escritorio", "Móvil"]} second={mobile} change={setMobile} />}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 flex-1 basis-40 text-xs leading-relaxed text-ink-soft">
+            Muestra con tus cambios. No guarda datos ni envía correos.
+          </p>
+          <Button type="button" size="sm" onClick={download} disabled={busy}>
+            {busy ? "Preparando…" : "Descargar PDF de prueba"}
+          </Button>
+        </div>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <SampleFrame width={large ? (mobile ? 375 : 760) : (email ? 375 : 0)}>
+          {email ? <SampleEmail data={data} brand={brand} quote={!order} /> :
+            <SampleSheet data={data} brand={brand} quote={!order} />}
+        </SampleFrame>
+        <p className="text-xs text-ink-soft">
+          {email ? "El aspecto puede variar según la aplicación de correo." : "Vista adaptada a la pantalla. Descarga el PDF para comprobar los saltos de página."}
+        </p>
+      </>
+    );
+  }
 
   return (
     <section id="documentos" className="min-w-0 scroll-mt-32">
-      <Card className="flex flex-col gap-4 p-panel">
-        <SectionTitle action={dirty && <span className="text-sm font-medium text-warn">Sin guardar</span>}>
-          Vista previa
-        </SectionTitle>
-        <div role="group" aria-label="Tipo de documento" className="grid grid-cols-1 gap-1 @xs:grid-cols-2 rounded-control bg-paper p-1">
-          {documents.map((label) => (
-            <button type="button" key={label} aria-pressed={document === label}
-              onClick={() => setDocument(label)}
-              className={`tap min-w-0 rounded-control px-1 text-sm font-semibold transition-colors ${document === label ? "bg-brand text-paper shadow-card" : "text-brand hover:bg-surface"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="@container rounded-control border border-line bg-brand-soft p-2 @xl:p-4">
-          <article aria-label={"Ejemplo de " + document.toLowerCase()}
-            className="mx-auto max-w-md rounded-sm border border-line bg-surface px-3 py-5 font-[Arial,sans-serif] text-xs leading-normal text-ink shadow-card @min-[17rem]:px-5">
-            <div className="flex flex-col justify-between gap-3 border-b-4 pb-4 @min-[17rem]:flex-row" style={{ borderColor: accent }}>
-              <div className="min-w-0 flex-1 space-y-0.5 text-ink-soft">
-                {brand?.logo && <Image src={brand.logo} unoptimized alt="" width={128} height={54}
-                  className="mb-2 h-12 w-full max-w-32 object-contain object-left" />}
-                <p style={{ color: heading }} className="text-base leading-tight font-bold">
-                  {company.name || "Nombre de la empresa"}
-                </p>
-                {company.cif && <p>CIF {company.cif}</p>}
-                {company.address && <p>{company.address}</p>}
-                {company.phone && <p>Tel. {company.phone}</p>}
-              </div>
-              <div className="text-ink-soft @min-[17rem]:max-w-[45%] @min-[17rem]:text-right">
-                <p style={brand ? fill : { color: heading }} className="mb-1 rounded-sm px-2 py-1 text-[11px] font-bold @sm:text-xs">{quote ? "PRESUPUESTO" : "ALBARÁN DE TRABAJO"}</p>
-                <p>{quote ? "Nº 2026-001" : "Reforma de cocina"}</p>
-                <p>Fecha: 17/12/2026</p>
-                {quote && validity && <p>Válido hasta el {validity}</p>}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <p className="mb-1 text-[10px] tracking-widest text-ink-soft uppercase">Cliente</p>
-              <p><span className="mr-3 text-ink-soft">Nombre</span>Residencial Olivo</p>
-              <p><span className="mr-3 text-ink-soft">Obra</span>Vivienda 2B</p>
-            </div>
-            {quote ? (
-              <div className="mt-5">
-                <p className="mb-2 text-[10px] tracking-widest text-ink-soft uppercase">Reforma de cocina</p>
-                <div style={fill} className="flex justify-between gap-2 px-2 py-1 font-bold">
-                  <span>Descripción</span><span>Importe</span>
-                </div>
-                <div className="flex justify-between gap-2 py-2">
-                  <span>Montaje de muebles</span><span className="whitespace-nowrap">500,00 €</span>
-                </div>
-                <div className="ml-auto max-w-44 border-t border-line pt-2">
-                  <p className="flex justify-between gap-1"><span>IVA (21%)</span>105,00 €</p>
-                  <p style={fill} className="mt-1 flex justify-between gap-1 rounded-sm p-2 font-bold"><span>Total</span>605,00 €</p>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-5">
-                <p className="mb-1 text-[10px] tracking-widest text-ink-soft uppercase">Trabajo</p>
-                <p><span className="mr-3 text-ink-soft">Técnico</span>Alex Martín</p>
-                <p><span className="mr-3 text-ink-soft">Inicio</span>17/12/2026 · 08:30</p>
-                <p><span className="mr-3 text-ink-soft">Fin</span>17/12/2026 · 12:30</p>
-                <p className="mt-4 mb-1 text-[10px] tracking-widest text-ink-soft uppercase">Parte de trabajo</p>
-                <p>Montaje de muebles de cocina.</p>
-              </div>
-            )}
-            {quote && terms && (
-              <div className="mt-4">
-                <p className="mb-1 font-bold" style={{ color: heading }}>Condiciones</p>
-                <p className="whitespace-pre-line">{terms}</p>
-              </div>
-            )}
-            {commercial?.thanks && <p className="mt-4 text-center font-bold" style={{ color: heading }}>{commercial.thanks}</p>}
-            {commercial?.footer && <p className="mt-4 border-t pt-2 text-[10px] text-ink-soft" style={{ borderColor: accent }}>{commercial.footer}</p>}
-          </article>
-        </div>
-        <p className="text-xs leading-relaxed text-ink-soft">
-          La cabecera y los textos reflejan tu edición. Fechas, cliente e importes de ejemplo.
-        </p>
+      <Card className="flex min-w-0 flex-col gap-3 p-panel">
+        {studio(false)}
       </Card>
+      <dialog ref={dialog} onClose={() => setExpanded(false)} aria-label="Vista previa ampliada"
+        className="m-auto max-h-[96dvh] w-[min(96vw,56rem)] rounded-card bg-surface p-panel text-ink backdrop:bg-brand/60">
+        {expanded && <div className="flex min-w-0 flex-col gap-3">{studio(true)}</div>}
+      </dialog>
     </section>
   );
 }

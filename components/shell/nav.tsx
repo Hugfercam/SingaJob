@@ -36,7 +36,7 @@ const technician: Item[] = [
   more,
 ];
 
-export function Nav({ isOffice }: { isOffice: boolean }) {
+export function Nav({ isOffice, corporateName }: { isOffice: boolean; corporateName?: string }) {
   const pathname = usePathname();
   const matches = ({ href }: Item) => pathname === href || pathname.startsWith(href + "/");
 
@@ -61,7 +61,7 @@ export function Nav({ isOffice }: { isOffice: boolean }) {
               strokeWidth={active ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           {item.label}
-          {mobile && active && <span aria-hidden="true" className="absolute inset-x-1/4 top-0 h-1 rounded-b-full bg-accent-ink" />}
+          {mobile && active && <span aria-hidden="true" style={{ backgroundColor: "var(--app-indicator, var(--color-accent-ink))" }} className="absolute inset-x-1/4 top-0 h-1 rounded-b-full bg-accent-ink" />}
         </Link>
       );
     });
@@ -76,8 +76,12 @@ export function Nav({ isOffice }: { isOffice: boolean }) {
       </nav>
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-brand px-4 py-6 lg:block">
         <Link href="/panel" className="mb-9 flex items-center gap-2 px-2 font-display text-3xl font-bold text-paper focus-visible:outline-paper">
-          <Image src="/brand/mark-light.png" alt="" width={36} height={36} />
-          SignaJob
+          {corporateName ? (
+            <span className="min-w-0">
+              <span className="line-clamp-2 text-2xl leading-tight wrap-anywhere">{corporateName}</span>
+              <span className="mt-2 block font-sans text-xs font-medium text-accent-light">Con SignaJob</span>
+            </span>
+          ) : <><Image src="/brand/mark-light.png" alt="" width={36} height={36} />SignaJob</>}
         </Link>
         <nav aria-label="Principal" className="flex flex-col gap-1">
           {links(isOffice ? office : technician, false)}

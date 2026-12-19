@@ -2,6 +2,7 @@ import { ownerKey } from "@/lib/offline/owner";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 
+import { appBrand } from "@/lib/company/app-brand";
 import { AppShell } from "@/components/shell/app-shell";
 import { requireSession } from "@/lib/auth/guards";
 
@@ -19,8 +20,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   await connection();
   const { user, company } = await requireSession();
 
+  const brand = await appBrand(company.id).catch(() => {
+    console.warn("No se pudo cargar la apariencia de la empresa.");
+    return null;
+  });
+
   return (
     <AppShell
+      brand={brand}
       offlineOwner={ownerKey(company.id, user.id)}
       companyName={company.name}
       userName={user.name}

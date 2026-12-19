@@ -26,7 +26,7 @@ it("carga la identidad de la empresa de sesión solo para administración", asyn
     where: { id: "demo" },
     select: { name: true, cif: true, address: true, phone: true,
       commercial: { select: { validityDays: true, payment: true, warranty: true, thanks: true, footer: true } },
-      brand: { select: { primary: true, secondary: true, logo: true } } },
+      brand: { select: { primary: true, secondary: true, logo: true, useInApp: true } } },
   });
   expect(html).toContain("Empresa Demo");
   expect(html).toContain("Identidad corporativa");
@@ -152,4 +152,29 @@ it("aplica colores legibles y carga la marca guardada en la vista previa", async
   expect(html).toContain("background-color:#123456");
   expect(html).toContain("border-color:#ABC123");
   expect(html).toContain("Restaurar colores de SignaJob");
+});
+
+it.each(["company", "signajob"])("cambia a %s solo en la empresa administrada sin tocar logo ni colores", async appearance => {
+  const form = new FormData();
+  form.set("name", "Empresa Demo");
+  form.set("companyId", "otra");
+  form.set("appearance", appearance);
+  expect(await updateCompany(null, form)).toEqual({ ok: true });
+  expect(mocks.requireRole).toHaveBeenLastCalledWith("ADMIN");
+  const mutation = mocks.company.update.mock.lastCall![0];
+  expect(mutation.where).toEqual({ id: "demo" });
+  expect(mutation.data.brand).toEqual({ update: { useInApp: appearance === "company" } });
+});
+
+it("valida la apariencia antes de guardar la primera marca", async () => {
+  const form = brandForm();
+  const before = mocks.company.update.mock.calls.length;
+  form.set("appearance", "otro");
+  expect(await updateCompany(null, form)).toHaveProperty("error");
+  expect(mocks.company.update).toHaveBeenCalledTimes(before);
+  form.set("appearance", "company");
+  await updateCompany(null, form);
+  const { create, update } = mocks.company.update.mock.lastCall![0].data.brand.upsert;
+  expect(create.useInApp).toBe(true);
+  expect(update).toEqual(create);
 });

@@ -5,6 +5,7 @@ import { useActionState, useRef, useState } from "react";
 import Image from "next/image";
 import { defaultBrand, inkOn, type Brand } from "@/lib/company/brand";
 import { commercialDraft, emptyCommercial, parseCommercial, type CommercialDraft } from "@/lib/company/commercial";
+import { AppearanceEditor } from "./appearance-editor";
 import { CommercialEditor } from "./commercial-editor";
 import { BrandEditor } from "./brand-editor";
 import { BuildingIcon, CheckCircleIcon } from "@/components/ui/icons";
@@ -43,8 +44,8 @@ function CompanyBanner({ company, brand }: { company: CompanyIdentity; brand: Br
   );
 }
 
-export function CompanyForm({ defaultValues, initialBrand, initialCommercial = emptyCommercial }: {
-  defaultValues: CompanyIdentity; initialBrand?: Brand; initialCommercial?: CommercialDraft;
+export function CompanyForm({ defaultValues, initialBrand, initialUseInApp = false, initialCommercial = emptyCommercial }: {
+  defaultValues: CompanyIdentity; initialBrand?: Brand; initialUseInApp?: boolean; initialCommercial?: CommercialDraft;
 }) {
   const [commercial, setCommercial] = useState(initialCommercial);
   const [savedCommercial, setSavedCommercial] = useState(initialCommercial);
@@ -52,6 +53,8 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
     .some(key => commercial[key] !== savedCommercial[key]);
   const [brand, setBrand] = useState(initialBrand ?? defaultBrand);
   const [savedBrand, setSavedBrand] = useState(initialBrand ?? defaultBrand);
+  const [useInApp, setUseInApp] = useState(initialUseInApp);
+  const [savedUseInApp, setSavedUseInApp] = useState(initialUseInApp);
   const [hasBrand, setHasBrand] = useState(!!initialBrand);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -72,7 +75,10 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
   const next = missing[0];
   const logoChanged = brand.logo !== savedBrand.logo;
   const brandDirty = logoChanged || brand.primary !== savedBrand.primary || brand.secondary !== savedBrand.secondary;
-  const dirty = commercialDirty || brandDirty || (Object.keys(company) as (keyof CompanyIdentity)[]).some((key) => company[key] !== saved[key]);
+  const appearanceAvailable = hasBrand || brandDirty;
+  const enabled = appearanceAvailable && useInApp;
+  const appearanceDirty = enabled !== savedUseInApp;
+  const dirty = appearanceDirty || commercialDirty || brandDirty || (Object.keys(company) as (keyof CompanyIdentity)[]).some((key) => company[key] !== saved[key]);
 
   const [state, formAction, pending] = useActionState(
     async (_previous: CompanyState, data: FormData) => {
@@ -93,6 +99,7 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
         data.set("commercial", "yes");
         for (const [key, value] of Object.entries(commercial)) data.set(key, value);
       }
+      if (appearanceDirty) data.set("appearance", enabled ? "company" : "signajob");
       if (brandDirty) {
         data.set("brand", "yes");
         data.set("primary", brand.primary);
@@ -104,6 +111,7 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
       if (result && "ok" in result) {
         const current = result.logo === undefined ? brand : { ...brand, logo: result.logo };
         if (brandDirty) setHasBrand(true);
+        setSavedUseInApp(enabled);
         setSavedBrand(current);
         setBrand(current);
         setFile(null);
@@ -188,6 +196,9 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
             <CommercialEditor value={commercial} change={next => { setCommercial(next); setEdited(true); }} />
           </fieldset>
           <fieldset hidden={section !== "Marca"} disabled={pending || uploading} className="min-w-0">
+            <AppearanceEditor companyName={company.name || "Tu empresa"} brand={brand}
+              available={appearanceAvailable} enabled={enabled}
+              change={next => { setUseInApp(next); setEdited(true); }} />
             <BrandEditor brand={brand} loading={uploading} setLoading={setUploading}
               change={(patch, image) => {
                 setBrand(current => ({ ...current, ...patch }));
@@ -232,12 +243,12 @@ export function CompanyForm({ defaultValues, initialBrand, initialCommercial = e
             <div className="flex flex-wrap gap-2">
               {dirty && (
                 <button type="button" disabled={pending || uploading} className={buttonClass({ variant: "ghost", size: "sm" })}
-                  onClick={() => { setCommercial(savedCommercial); setValues(saved); setBrand(savedBrand); setFile(null); setEdited(true); }}>
+                  onClick={() => { setUseInApp(savedUseInApp); setCommercial(savedCommercial); setValues(saved); setBrand(savedBrand); setFile(null); setEdited(true); }}>
                   Descartar
                 </button>
               )}
               <button type="submit" disabled={pending || uploading || !dirty} className={buttonClass({ size: "md" })}>
-                {pending ? "Guardando…" : brandDirty || commercialDirty ? "Guardar cambios" : "Guardar datos"}
+                {pending ? "Guardando…" : brandDirty || commercialDirty || appearanceDirty ? "Guardar cambios" : "Guardar datos"}
               </button>
             </div>
           </div>

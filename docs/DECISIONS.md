@@ -392,3 +392,13 @@ Presupuestos y partes guardan su propio agradecimiento y pie. Los partes
 convertidos usan los textos vigentes al crear el parte. La reimpresión respeta
 esos valores, aunque el emisor y su marca visual sigan actualizándose. Así se
 evita aplicar condiciones nuevas a documentos anteriores. Ver [T-046](tasks/T-046-condiciones.md).
+
+## D-028 — Apariencia opcional por empresa
+
+La identidad documental y la apariencia del equipo tienen ciclos distintos.
+CompanyBrand.useInApp comienza desactivado. El layout privado lee la marca
+activa de la sesión y aplica variables CSS locales y una miniatura. Así se
+evita guardar preferencias de empresa en dispositivos compartidos. El coste
+es una consulta al cargar el layout y procesar el logo si está activo.
+El ajuste de contraste se limita a la interfaz. Volver a SignaJob conserva
+los originales y mantiene el icono de instalación común.

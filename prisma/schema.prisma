@@ -62,8 +62,9 @@ model CommercialDefaults {
   @@map("commercial_defaults")
 }
 
-// Marca de documentos. Se carga solo donde se necesita la imagen.
+// Marca de documentos y, si administración lo activa, del área privada.
 model CompanyBrand {
+  useInApp  Boolean @default(false)
   companyId String  @id
   primary   String  @db.VarChar(7)
   secondary String  @db.VarChar(7)

@@ -1,0 +1,1 @@
+ALTER TABLE "company_brands" ADD COLUMN "useInApp" BOOLEAN NOT NULL DEFAULT false;

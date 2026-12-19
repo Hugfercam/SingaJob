@@ -22,7 +22,7 @@ function isFieldMode() {
  * en el dispositivo. No usa estado de React para leer del DOM: así no hay
  * desajuste al hidratar.
  */
-export function DensityToggle({ compact = false }: { compact?: boolean }) {
+export function DensityToggle({ compact = false }: { compact?: boolean | "wide" }) {
   const field = useSyncExternalStore(subscribe, isFieldMode, () => false);
 
   function toggle() {
@@ -65,7 +65,7 @@ export function DensityToggle({ compact = false }: { compact?: boolean }) {
           />
         )}
       </svg>
-      <span className={compact ? "max-[375px]:sr-only" : undefined}>Modo obra</span>
+      <span className={compact === "wide" ? "max-[480px]:sr-only" : compact ? "max-[375px]:sr-only" : undefined}>Modo obra</span>
     </button>
   );
 }

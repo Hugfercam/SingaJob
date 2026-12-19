@@ -56,6 +56,11 @@ export async function updateCompany(
   }
 
   let logo: Uint8Array<ArrayBuffer> | null | undefined;
+  const appearance = formData.get("appearance");
+  if (appearance !== null && appearance !== "company" && appearance !== "signajob") {
+    return { error: "Elige la apariencia de la aplicación." };
+  }
+  const theme = appearance === null ? {} : { useInApp: appearance === "company" };
   let brand;
   if (formData.has("brand")) {
     const primary = readField(formData, "primary").toUpperCase();
@@ -71,8 +76,11 @@ export async function updateCompany(
     } else if (formData.get("removeLogo") === "yes") {
       logo = null;
     }
-    const changes = { primary, secondary, ...(logo !== undefined ? { logo } : {}) };
+    const changes = { primary, secondary, ...theme, ...(logo !== undefined ? { logo } : {}) };
     brand = { upsert: { create: changes, update: changes } };
+  } else if (appearance !== null) {
+    // Cambiar solo el modo no crea una marca documental ni reescribe los colores.
+    brand = { update: theme };
   }
 
   await getPrisma().company.update({
@@ -87,6 +95,7 @@ export async function updateCompany(
     },
   });
 
+  if (brand || auth.company.name !== name) revalidatePath("/(app)", "layout");
   revalidatePath("/mas/empresa");
   revalidatePath("/mas");
   if (commercial) revalidatePath("/presupuestos/nuevo");

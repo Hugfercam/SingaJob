@@ -152,6 +152,18 @@ PDF. Pendiente aplicar la migración de 12.4 después de la de 12.2.
 empresa en presupuestos y albaranes, con nota opcional por envío. Sin nueva
 migración. Pendiente comprobar entrega en buzones de prueba.
 
+### Fase 12.6 · Vista previa integral
+
+[T-048](tasks/T-048-vista-previa.md) preparada en local. Vista adaptada de
+presupuesto, albarán y sus correos, ampliación móvil y escritorio y PDF de
+muestra con la edición actual. No requiere migraciones nuevas.
+
+### Fase 12.7 · Apariencia del equipo
+
+Preparada en local [T-049](tasks/T-049-apariencia.md). Administración puede
+activar la marca de su empresa en la zona privada o recuperar SignaJob.
+Requiere la migración de apariencia antes del despliegue.
+
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 
 - **Fase 9.** Experiencia móvil del técnico. Listado y ejecución de partes,

@@ -21,7 +21,7 @@ export default async function CompanyPage() {
     where: { id: auth.company.id },
     select: { name: true, cif: true, address: true, phone: true,
       commercial: { select: commercialSelect },
-      brand: { select: { primary: true, secondary: true, logo: true } } },
+      brand: { select: { primary: true, secondary: true, logo: true, useInApp: true } } },
   });
 
   return (
@@ -35,6 +35,7 @@ export default async function CompanyPage() {
       </header>
       <CompanyForm
         initialCommercial={commercialDraft(company.commercial)}
+        initialUseInApp={company.brand?.useInApp}
         initialBrand={company.brand ? {
           primary: company.brand.primary,
           secondary: company.brand.secondary,

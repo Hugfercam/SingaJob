@@ -10,13 +10,17 @@ export const logoLimit = 750 * 1024;
 export const logoTypes = ["image/png", "image/jpeg", "image/webp"];
 export const validColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
-// Elegir tinta oscura o blanca para el fondo elegido sin alterar la paleta.
-export function inkOn(color: string) {
+export function luminance(color: string) {
   const [r, g, b] = [1, 3, 5].map(i => {
     const channel = parseInt(color.slice(i, i + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000000" : "#FFFFFF";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Elegir tinta oscura o blanca para el fondo elegido sin alterar la paleta.
+export function inkOn(color: string) {
+  return luminance(color) > 0.179 ? "#000000" : "#FFFFFF";
 }
 
 // La vista de Empresa y el PDF comparten la misma decisión de contraste.
