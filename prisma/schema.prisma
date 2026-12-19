@@ -229,7 +229,9 @@ model Client {
 
   workOrders WorkOrder[]
   quotes     Quote[]
+  opportunities Opportunity[]
 
+  @@unique([companyId, id])
   @@index([companyId, name])
   @@index([companyId, status])
   @@index([companyId, lastContactAt])
@@ -520,11 +522,42 @@ model Quote {
   project            Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
   convertedWorkOrder WorkOrder? @relation("QuoteConverted", fields: [convertedWorkOrderId], references: [id], onDelete: SetNull)
   lines              QuoteLine[]
+  opportunity        Opportunity?
 
+  @@unique([companyId, clientId, id])
   @@unique([companyId, number])
   @@index([companyId, status])
   @@index([clientId])
   @@map("quotes")
+}
+
+enum OpportunityStage {
+  POTENTIAL
+  CONTACTED
+  QUOTED
+  NEGOTIATING
+  WON
+  LOST
+}
+
+model Opportunity {
+  id            String @id @db.Uuid
+  companyId     String
+  clientId      String
+  quoteId       String?
+  title         String @db.VarChar(120)
+  estimateCents Int?
+  stage         OpportunityStage @default(POTENTIAL)
+  version       Int @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  client Client @relation(fields: [companyId, clientId], references: [companyId, id], onDelete: Cascade, onUpdate: NoAction)
+  quote  Quote? @relation(fields: [companyId, clientId, quoteId], references: [companyId, clientId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([companyId, clientId, quoteId])
+  @@index([companyId, stage])
+  @@map("opportunities")
 }
 
 // Línea de presupuesto. Mismo formato que las del parte para poder copiarlas al

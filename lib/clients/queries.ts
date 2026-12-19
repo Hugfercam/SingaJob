@@ -9,6 +9,7 @@ import type {
   WorkOrderStatus,
 } from "@/lib/generated/prisma/client";
 import { lineTotalCents } from "@/lib/work-orders/money";
+import type { Deal } from "./pipeline";
 
 export type ClientListItem = {
   id: string;
@@ -114,6 +115,7 @@ export type ClientNoteRow = {
 };
 
 export type ClientDetail = {
+  opportunities: (Deal & { createdAt: Date; updatedAt: Date })[];
   id: string;
   name: string;
   phone: string | null;
@@ -176,6 +178,14 @@ export async function getClientDetail(
       lastContactAt: true,
       nextFollowUpAt: true,
       createdAt: true,
+      opportunities: {
+        where: { ...tenantScope(companyId), clientId },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        select: {
+          id: true, clientId: true, quoteId: true, title: true, stage: true,
+          estimateCents: true, version: true, createdAt: true, updatedAt: true,
+        },
+      },
       projects: {
         where: tenantScope(companyId),
         orderBy: { createdAt: "desc" },

@@ -6,6 +6,23 @@ import type {
 
 import type { Tone } from "@/components/ui/primitives";
 
+const madridDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+const madridHour = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23",
+});
+
+// El formulario pide una fecha. Comparar días de calendario evita que las
+// 09:00 de almacenamiento y los días de 23 o 25 horas alteren el aviso.
+export function followUpDays(date: Date, now: Date) {
+  return (Date.parse(madridDay.format(now)) - Date.parse(madridDay.format(date))) / 86_400_000;
+}
+
+export function nextMadridMidnight(now: Date) {
+  // A las 20 UTC sigue siendo el mismo día y ya ha pasado el cambio horario.
+  const evening = new Date(madridDay.format(now) + "T20:00:00Z");
+  return new Date(evening.getTime() + (24 - Number(madridHour.format(evening))) * 3_600_000);
+}
+
 /**
  * Reglas de presentación y validación del CRM de clientes.
  *
@@ -117,8 +134,9 @@ export function followUpLabel(
   },
   now: Date = new Date(),
 ): string | null {
-  if (client.nextFollowUpAt && client.nextFollowUpAt.getTime() <= now.getTime()) {
-    return "Seguimiento vencido";
+  if (client.nextFollowUpAt) {
+    const days = followUpDays(client.nextFollowUpAt, now);
+    if (days >= 0) return days === 0 ? "Seguimiento para hoy" : "Seguimiento vencido";
   }
 
   const days = daysSince(client.lastContactAt, now);
@@ -154,8 +172,9 @@ export function attentionReason(
   },
   now: Date = new Date(),
 ): AttentionReason | null {
-  if (client.nextFollowUpAt && client.nextFollowUpAt.getTime() <= now.getTime()) {
-    const days = daysSince(client.nextFollowUpAt, now) ?? 0;
+  const daysLate = client.nextFollowUpAt && followUpDays(client.nextFollowUpAt, now);
+  if (daysLate !== null && daysLate >= 0) {
+    const days = daysLate;
 
     return {
       label:

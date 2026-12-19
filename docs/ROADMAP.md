@@ -164,6 +164,22 @@ Preparada en local [T-049](tasks/T-049-apariencia.md). Administración puede
 activar la marca de su empresa en la zona privada o recuperar SignaJob.
 Requiere la migración de apariencia antes del despliegue.
 
+## Fase 13 · CRM profesional
+
+- **13.1 · Panel comercial.** [T-050](tasks/T-050-panel-comercial.md) en local.
+  Sin migración propia. El usuario prefiere agruparla con las siguientes
+  entregas del CRM antes de publicar.
+- **13.2 · Embudo de ventas.** [T-051](tasks/T-051-embudo.md) en local.
+  Reservar la migración `20261220001000_opportunities` para la publicación
+  conjunta propuesta tras la 13.3. Revisar entonces todas las pendientes.
+- **13.3 · Ficha 360°.** [T-052](tasks/T-052-ficha-360.md) en local.
+  Sin migración adicional. Recomendado publicar 13.1–13.3 juntas tras
+  comprobar y aplicar la migración de 13.2 en la base de destino.
+- Propuestas siguientes en orden: 13.4 agenda, 13.5 seguimiento de presupuestos, 13.6 motivos de rechazo,
+  13.7 estadísticas y 13.8 fidelización.
+- Indicar al cerrar cada fase si conviene desplegar o agrupar cambios y si
+  hay que aplicar migraciones antes de publicar.
+
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 
 - **Fase 9.** Experiencia móvil del técnico. Listado y ejecución de partes,

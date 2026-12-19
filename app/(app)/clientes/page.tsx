@@ -73,7 +73,10 @@ export default async function ClientsPage({
             {term ? ` · búsqueda «${term}»` : ""}.
           </p>
         </div>
-        <Link href="/clientes/nuevo" className={buttonClass({ size: "md" })}>+ Nuevo cliente</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/clientes/comercial" className={buttonClass({ variant: "secondary" })}>Panel comercial</Link>
+          <Link href="/clientes/nuevo" className={buttonClass({ size: "md" })}>+ Nuevo cliente</Link>
+        </div>
       </header>
 
       <section className="grid grid-cols-2 gap-3 @2xl:grid-cols-[1fr_1fr_1fr_1.5fr]">

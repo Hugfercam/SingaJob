@@ -3,7 +3,7 @@ import { tenantScope } from "@/lib/domain/tenant";
 import type { ClientStatus } from "@/lib/generated/prisma/client";
 import { lineTotalCents } from "@/lib/work-orders/money";
 
-import { sortByAttention, type AttentionReason } from "./domain";
+import { nextMadridMidnight, sortByAttention, type AttentionReason } from "./domain";
 
 export type CrmSummary = {
   total: number;
@@ -36,7 +36,7 @@ export async function getCrmSummary(companyId: string): Promise<CrmSummary> {
     prisma.client.count({
       where: {
         ...tenantScope(companyId),
-        nextFollowUpAt: { lte: now },
+        nextFollowUpAt: { lt: nextMadridMidnight(now) },
       },
     }),
     prisma.client.count({

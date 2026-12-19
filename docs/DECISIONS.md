@@ -402,3 +402,14 @@ evita guardar preferencias de empresa en dispositivos compartidos. El coste
 es una consulta al cargar el layout y procesar el logo si está activo.
 El ajuste de contraste se limita a la interfaz. Volver a SignaJob conserva
 los originales y mantiene el icono de instalación común.
+
+## D-029 — Una oportunidad por negociación
+
+Un mismo cliente puede negociar varias obras a la vez. Cada oportunidad
+mantiene su propia etapa, sin modificar estados de clientes o presupuestos.
+Las claves compuestas impiden relaciones entre empresas o clientes distintos.
+Un presupuesto solo puede vincularse una vez. Su total actual con IVA prevalece
+sobre la estimación manual y puede variar si se editan sus líneas. El valor
+del embudo sirve para seguimiento comercial y no representa ingresos.
+El identificador del formulario evita duplicar altas al reintentar y la
+versión impide sobrescribir cambios de otra persona sin recargar.

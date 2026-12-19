@@ -6,14 +6,17 @@
 ## Última actualización
 - Fecha: 2026-12-18
 - Rama actual: `main`
-- Fase: 12.7 en local. El usuario confirmó el despliegue de 12.1–12.5 y la subida de logotipo. Sin comprobación directa en Neon.
+- Fase: 13.1–13.3 en local. El usuario confirmó el despliegue y funcionamiento de la 12.7. Sin comprobación directa en Neon.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
-- [T-049](tasks/T-049-apariencia.md) — Apariencia del equipo. 379 pruebas, lint y build correctos. Pendiente migración 20261219003000_company_appearance en Neon antes de desplegar y prueba con sesiones reales.
+- [T-052](tasks/T-052-ficha-360.md) — Ficha 360°. 397 pruebas, lint y compilación correctos. Publicación conjunta recomendada para 13.1–13.3 tras verificar las migraciones de Neon.
+- [T-051](tasks/T-051-embudo.md) — Embudo de ventas. Pendiente aplicar `20261220001000_opportunities` en la base de destino antes del despliegue.
+- [T-050](tasks/T-050-panel-comercial.md) — Panel comercial. 384 pruebas, lint y build correctos. Sin migración propia. Pendiente de publicación conjunta con las siguientes entregas del CRM.
+- [T-049](tasks/T-049-apariencia.md) — Apariencia del equipo. Despliegue confirmado por el usuario.
 - [T-048](tasks/T-048-vista-previa.md) — estudio de documentos y correo. 367 pruebas, compilación y lint correctos. Sin nueva migración. Pendiente comprobar la descarga con sesión real.
 - [T-047](tasks/T-047-correo-marca.md) — 12.5 en local. 361 pruebas, lint y compilación correctos. Envío simulado. Verificar migraciones de 12.2 y 12.4 antes de publicar y probar la recepción real.
 - [T-046](tasks/T-046-condiciones.md) — 12.4 preparada en local. 355 pruebas, lint y compilación correctos. Verificar en Neon las migraciones 12.2 y 12.4 antes de publicar y probar con cuenta de ensayo.

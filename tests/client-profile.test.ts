@@ -35,7 +35,7 @@ it("filtra por empresa y cliente y aplica el IVA guardado", async () => {
 
 it("incluye partes antiguos y excluye pendientes del importe", async () => {
   db.client.findFirst.mockResolvedValue({
-    notesLog: [], projects: [],
+    notesLog: [], projects: [], opportunities: [],
     workOrders: Array.from({ length: 17 }, (_, index) => ({
       status: index === 0 ? "PENDING" : "COMPLETED",
       lines: [{ quantity: 2, unitPriceCents: 100 }],
@@ -44,6 +44,7 @@ it("incluye partes antiguos y excluye pendientes del importe", async () => {
   const result = await getClientDetail("demo", "cliente");
   const query = db.client.findFirst.mock.calls[0][0];
   expect(query.where).toEqual({ companyId: "demo", id: "cliente" });
+  expect(query.select.opportunities.where).toEqual({ companyId: "demo", clientId: "cliente" });
   expect(query.select.workOrders.take).toBeUndefined();
   expect(query.select.notesLog.take).toBeUndefined();
   expect(result?.totals).toMatchObject({ workOrders: 17, completed: 16, revenueCents: 3200 });

@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 
 import { ClientAvatar } from "@/components/clients/client-avatar";
 import { ClientHistory } from "@/components/clients/client-history";
-import { BuildingIcon, ClipIcon, ClockIcon, CheckCircleIcon } from "@/components/ui/icons";
+import { ClockIcon } from "@/components/ui/icons";
+import { ClientOverview, ClientOpportunities } from "@/components/clients/client-overview";
+import { clientProfile } from "@/lib/clients/profile";
 import { clientHistory } from "@/lib/clients/history";
 import { telLink } from "@/lib/domain/phone";
 import { listQuotes } from "@/lib/quotes/queries";
@@ -28,7 +30,7 @@ import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
 import { formatCents } from "@/lib/work-orders/money";
 
 export const metadata: Metadata = {
-  title: "Cliente",
+  title: "Ficha de cliente 360°",
 };
 
 // Depende de la sesión: nunca se prerenderiza.
@@ -66,6 +68,7 @@ export default async function ClientDetailPage({
   }
 
   const now = new Date();
+  const profile = clientProfile(client, quotes);
   const warning = attentionReason(client, now);
   const phone = client.contactPhone || client.phone;
   const tel = telLink(phone);
@@ -87,10 +90,10 @@ export default async function ClientDetailPage({
     <div className="@container flex flex-col gap-5 wrap-anywhere">
       <Link href="/clientes" className="self-start text-sm font-medium text-brand hover:underline">‹ Clientes</Link>
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-auto items-center gap-4">
+        <div className="flex min-w-0 flex-auto flex-wrap items-center gap-3 @min-[20rem]:flex-nowrap @min-[20rem]:gap-4">
           <ClientAvatar name={client.name} large />
           <div className="min-w-0">
-            <h1 className="font-display text-3xl leading-tight font-bold text-brand @xl:text-4xl">{client.name}</h1>
+            <h1 className="font-display text-2xl leading-tight font-bold text-brand @min-[20rem]:text-3xl @xl:text-4xl">{client.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
               <StatusBadge tone={clientStatusTone(client.status)}>{clientStatusLabel(client.status)}</StatusBadge>
               {clientTypeLabel(client.type)}{client.address && " · " + client.address}
@@ -106,21 +109,7 @@ export default async function ClientDetailPage({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 @xl:grid-cols-[1fr_1fr_1.6fr]">
-        {[
-          { label: "Obras", value: client.totals.projects, Icon: BuildingIcon },
-          { label: "Partes", value: client.totals.workOrders, Icon: ClipIcon },
-          { label: "Importe de partes completados", value: formatCents(client.totals.revenueCents), Icon: CheckCircleIcon },
-        ].map(({ label, value, Icon }) => (
-          <Card key={label} className="flex items-center gap-3 px-3 py-3 last:col-span-2 @xl:last:col-span-1 @3xl:px-panel">
-            <Icon className="hidden size-7 shrink-0 text-brand @3xl:block" />
-            <div className="@3xl:border-l @3xl:border-line @3xl:pl-3">
-              <p className="text-sm text-ink-soft">{label}</p>
-              <p className="tabular text-2xl font-semibold text-brand">{value}</p>
-            </div>
-          </Card>
-        ))}
-      </div>
+      <ClientOverview profile={profile} totals={client.totals} />
 
       <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
         <div className="flex min-w-0 flex-col gap-4 @3xl:col-start-2 @3xl:row-start-1">
@@ -135,7 +124,8 @@ export default async function ClientDetailPage({
             </div>
             <span aria-hidden="true" className="text-2xl">›</span>
           </Link>
-          <ClientHistory clientId={client.id} entries={clientHistory(client.notesLog, quotes, client.workOrders)} />
+          <ClientOpportunities profile={profile} />
+          <ClientHistory clientId={client.id} entries={clientHistory(client.notesLog, quotes, client.workOrders, client.opportunities)} />
         </div>
 
         <Card as="section" className="flex min-w-0 flex-col gap-4 p-panel">
@@ -182,7 +172,7 @@ export default async function ClientDetailPage({
         </Card>
       </div>
 
-      <section className="flex flex-col gap-3">
+      <section id="presupuestos" className="flex scroll-mt-32 flex-col gap-3">
         <SectionTitle>Presupuestos ({quotes.length})</SectionTitle>
         {quotes.length === 0 && <p className="text-sm text-ink-soft">Sin presupuestos para este cliente.</p>}
         <ul className="grid gap-2">
@@ -205,7 +195,7 @@ export default async function ClientDetailPage({
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="trabajos" className="flex scroll-mt-32 flex-col gap-3">
         <SectionTitle>Obras ({client.projects.length})</SectionTitle>
 
         {client.projects.length === 0 ? (
