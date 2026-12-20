@@ -52,7 +52,7 @@ it.each(["ADMIN", "MANAGER", "TECHNICIAN"])("Más respeta los destinos de %s", a
   expect(html).toContain("Añadir a pantalla de inicio");
   expect(html.indexOf("Añadir a pantalla de inicio")).toBeLessThan(html.indexOf("Mis notificaciones"));
   expect(html.includes('href="/mas/empresa"')).toBe(role === "ADMIN");
-  for (const href of ["/presupuestos", "/equipo", "/plantillas"]) {
+  for (const href of ["/presupuestos", "/equipo", "/plantillas", "/mas/rentabilidad"]) {
     expect(html.includes(`href="${href}"`)).toBe(role !== "TECHNICIAN");
   }
 });

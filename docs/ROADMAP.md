@@ -178,10 +178,26 @@ Requiere la migración de apariencia antes del despliegue.
 - **13.4 · Agenda comercial.** [T-053](tasks/T-053-agenda.md) en local.
   Publicar tras revisar las migraciones de 13.2 y 13.4, la configuración
   de push y la tarea diaria. Verificar con una cuenta de ensayo.
-- Propuestas siguientes en orden: 13.5 seguimiento de presupuestos, 13.6 motivos de rechazo,
-  13.7 estadísticas y 13.8 fidelización.
+- **13.5 · Seguimiento de presupuestos.** [T-054](tasks/T-054-seguimiento-presupuestos.md)
+  en local. Publicar tras verificar las pendientes y aplicar la migración
+  20261220003000_quote_followups. Reutiliza el resumen diario.
+- **Mejoras futuras sin fecha ni prioridad inmediata.** Por decisión del usuario,
+  el bloque actual del CRM termina en la 13.5. Se conservan como opciones la
+  13.6 (motivos de rechazo y recuperación de oportunidades), la 13.7
+  (estadísticas comerciales y conversión) y la 13.8 (fidelización y posventa).
 - Indicar al cerrar cada fase si conviene desplegar o agrupar cambios y si
   hay que aplicar migraciones antes de publicar.
+
+## Fase 14 · Rentabilidad por obra
+
+[T-055](tasks/T-055-rentabilidad.md) preparada en local para administración y encargados.
+
+- **14.1** Tarifas internas por fecha y horas cerradas vinculadas mediante partes.
+- **14.2** Gastos de materiales, subcontratas y otros conceptos con anulación.
+- **14.3** Previsión, desviaciones y margen provisional sin IVA por obra y en conjunto.
+
+Publicar juntas tras verificar las migraciones anteriores y aplicar la única nueva
+migración de este bloque, `20261221001000_project_costs`.
 
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 

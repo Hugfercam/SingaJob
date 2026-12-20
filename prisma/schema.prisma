@@ -104,7 +104,9 @@ model User {
 
   assignedWorkOrders WorkOrder[] @relation("AssignedWorkOrders")
   createdWorkOrders  WorkOrder[] @relation("CreatedWorkOrders")
+  laborRates         LaborRate[]
 
+  @@unique([companyId, id])
   @@index([companyId])
   @@map("users")
 }
@@ -283,10 +285,63 @@ model Project {
 
   workOrders WorkOrder[]
   quotes     Quote[]
+  costPlan   ProjectCostPlan?
+  expenses   ProjectExpense[]
 
+  @@unique([companyId, id])
   @@index([companyId])
   @@index([clientId])
   @@map("projects")
+}
+
+// Costes internos de oficina, separados de las líneas comerciales.
+model LaborRate {
+  companyId String
+  userId    String
+  validFrom DateTime @db.Date
+  cents     Int
+  user      User @relation(fields: [companyId, userId], references: [companyId, id], onDelete: Cascade)
+
+  @@id([companyId, userId, validFrom])
+  @@map("labor_rates")
+}
+
+model ProjectCostPlan {
+  companyId     String
+  projectId     String
+  labor         Int
+  materials     Int
+  subcontract   Int
+  other         Int
+  version       Int @default(1)
+  project       Project @relation(fields: [companyId, projectId], references: [companyId, id], onDelete: Cascade)
+
+  @@id([companyId, projectId])
+  @@map("project_cost_plans")
+}
+
+enum ExpenseKind {
+  MATERIAL
+  SUBCONTRACT
+  OTHER
+}
+
+model ProjectExpense {
+  id          String @id @db.Uuid
+  companyId   String
+  projectId   String
+  kind        ExpenseKind
+  description String @db.VarChar(160)
+  cents       Int
+  spentOn     DateTime @db.Date
+  createdAt   DateTime @default(now())
+  createdBy   String
+  voidedAt    DateTime?
+  voidedBy    String?
+  project     Project @relation(fields: [companyId, projectId], references: [companyId, id], onDelete: Cascade)
+
+  @@index([companyId, projectId, spentOn])
+  @@map("project_expenses")
 }
 
 // Plantilla de parte: define qué campos se rellenan en un tipo de trabajo.

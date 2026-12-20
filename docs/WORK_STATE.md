@@ -4,15 +4,17 @@
 > Actualizar cuando se pause o termine una tarea relevante. Mantener breve (idealmente una pantalla).
 
 ## Última actualización
-- Fecha: 2026-12-18
+- Fecha: 2026-12-20
 - Rama actual: `main`
-- Fase: 13.4 en local. Último despliegue confirmado por el usuario, 12.7. Sin comprobación directa en Neon.
+- Fase: 14.1–14.3 en local. Último despliegue confirmado por el usuario, 12.7. Sin comprobación directa en Neon.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-055](tasks/T-055-rentabilidad.md) — Rentabilidad por obra para administración y encargados. 422 pruebas correctas. Comprobar migraciones del CRM y de costes en Neon antes de publicar juntas las tres entregas de la fase 14. Pendiente prueba con sesión real.
+- [T-054](tasks/T-054-seguimiento-presupuestos.md) — Seguimiento por presupuesto. 414 pruebas, lint y compilación correctos. Revisar 85153d4 y aplicar las migraciones previstas en destino antes de publicar. Pendiente PWA real.
 - [T-053](tasks/T-053-agenda.md) — Agenda y resumen opcional. 408 pruebas, lint y compilación correctos. Antes de publicar verificar migraciones de 13.2 y 13.4 en Neon y configuración de Vercel. Pendiente prueba en móvil real.
 - [T-052](tasks/T-052-ficha-360.md) — Ficha 360°. 397 pruebas, lint y compilación correctos. Publicación conjunta recomendada para 13.1–13.3 tras verificar las migraciones de Neon.
 - [T-051](tasks/T-051-embudo.md) — Embudo de ventas. Pendiente aplicar `20261220001000_opportunities` en la base de destino antes del despliegue.

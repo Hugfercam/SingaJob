@@ -427,3 +427,23 @@ Si el horario está silenciado se omite ese día. Se reserva el día en cada
 suscripción antes del envío para controlar ejecuciones simultáneas. Un fallo
 temporal libera la reserva para otra ejecución. Una interrupción tras reservar
 puede omitir el envío, por lo que la agenda sigue siendo la referencia.
+
+## D-031 — Seguimiento por presupuesto
+
+ClientNote.quoteId es opcional. La clave compuesta exige coincidencia de
+empresa, cliente y documento. Así el historial del CRM y el del presupuesto
+comparten un solo registro. Abrir una aplicación externa no demuestra que
+se haya enviado un mensaje. Solo la confirmación manual registra el contacto
+y pausa durante siete días los recordatorios de ese presupuesto. Se conserva
+la cita del cliente. El resumen de agenda incluye únicamente recuentos.
+
+## D-032 — Rentabilidad provisional por obra
+
+Administración y encargados comparten la gestión de costes de su empresa.
+El cálculo suma las líneas de presupuestos aceptados sin IVA una vez, aunque
+se conviertan en partes. Cada turno cerrado se valora en céntimos según el
+día de inicio en Madrid. Una corrección de tarifa recalcula el intervalo
+hasta la siguiente vigencia. Se preserva Jornada y se excluyen gastos anulados.
+Las obras sin margen calculable se separan de los totales para evitar sesgos
+por importes ausentes. El margen conjunto se calcula sobre la venta agregada.
+El resultado depende de los gastos registrados y de la vinculación a obra.

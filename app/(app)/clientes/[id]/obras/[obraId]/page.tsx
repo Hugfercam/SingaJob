@@ -64,6 +64,7 @@ export default async function ProjectPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link className={buttonClass({ variant: "secondary", size: "sm" })} href={`/mas/rentabilidad/${obraId}`}>Rentabilidad</Link>
           <Link className={buttonClass({ variant: "secondary", size: "sm" })} href={`/presupuestos/nuevo?${query}`}>+ Presupuesto</Link>
           <Link className={buttonClass({ size: "sm" })} href={`/partes/nuevo?${query}`}>+ Nuevo parte</Link>
         </div>
