@@ -62,7 +62,7 @@ export default async function HomePage() {
   const firstSteps = isOffice && recent.length === 0;
   const needsClient = companyTotals?.clients === 0;
   const indicators = [
-    { status: "IN_PROGRESS", label: "En curso", value: counts.inProgress, Icon: ClockIcon, color: "bg-brand-soft border-brand/15" },
+    { status: "IN_PROGRESS", label: "Partes en curso", value: counts.inProgress, Icon: ClockIcon, color: "bg-brand-soft border-brand/15" },
     { status: "PENDING", label: "Pendientes", value: counts.pending, Icon: ClipIcon, color: "bg-surface border-line" },
     { status: "COMPLETED", label: "Completados", value: counts.completed, Icon: CheckCircleIcon, color: "bg-accent-soft border-ok/20" },
   ];

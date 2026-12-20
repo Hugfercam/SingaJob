@@ -70,8 +70,11 @@ export default async function MorePage() {
           <div className="flex flex-col gap-3 pb-4 text-sm leading-relaxed text-ink-soft">
             <p><strong className="text-ink">{siteOptions ? "Verificación puntual disponible." : "Verificación desactivada."}</strong>{" "}
               Puedes iniciar y cerrar un parte sin GPS, también sin cobertura.
-              {siteOptions && " Solo se consulta la posición al pulsar «Comprobar una vez». La oficina recibe el resultado y la hora."}
+              {siteOptions && " En la verificación, «Comprobar una vez» envía el resultado y la hora a oficina."}
             </p>
+            <p>Para situar el acceso de una obra o parte puedes marcarlo en el mapa o usar el GPS una vez.
+              Al enviar una propuesta, oficina recibe el punto elegido y el radio para revisarlos.
+              Es opcional y no activa seguimiento continuo.</p>
             <p>Los nuevos albaranes y sus correos no incluyen las coordenadas de inicio y fin.
               Los documentos anteriores pueden conservarlas. El fichaje de Jornada funciona por separado.</p>
             <p>Si la empresa propone una comprobación, debe informarte antes. Podrás pedir una alternativa

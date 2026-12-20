@@ -1,3 +1,4 @@
+import { SiteReferenceForm } from "@/components/clients/site-reference";
 import { SiteReviews } from "@/components/work-orders/site-reviews";
 import { activePolicy } from "@/lib/work-orders/site-service";
 import { ownerKey } from "@/lib/offline/owner";
@@ -150,6 +151,9 @@ export default async function WorkOrderPage({
         ))}
       </nav>
 
+      {(!isClosed || (isOffice && !workOrder.projectId && workOrder.pendingLocation)) &&
+        <SiteReferenceForm key={owner + workOrder.id + ":location" + isClosed} workOrderId={workOrder.id} closed={isClosed}
+        projectId={workOrder.projectId ?? undefined} owner={owner} office={isOffice} />}
       {siteOptions && <SiteReviews key={owner + workOrder.id} workOrderId={workOrder.id} owner={owner} office={isOffice} />}
       <details>
         <summary className="tap cursor-pointer py-3 text-sm font-semibold text-brand">Datos del parte</summary>

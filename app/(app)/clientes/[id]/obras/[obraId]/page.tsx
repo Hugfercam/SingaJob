@@ -160,8 +160,8 @@ export default async function ProjectPage({
             <SectionTitle>Estado de la obra</SectionTitle>
             <ProjectStatusForm projectId={project.id} status={project.status} />
           </Card>
-          {user.role === Role.ADMIN && <SiteReferenceForm key={project.id} projectId={project.id}
-            owner={ownerKey(company.id, user.id)} />}
+          <SiteReferenceForm key={project.id} projectId={project.id} office
+            owner={ownerKey(company.id, user.id)} />
           <Card as="section" className="p-panel">
             <SectionTitle>Evolución</SectionTitle>
             <ol className="mt-4">{activity.slice(0, 5)}</ol>

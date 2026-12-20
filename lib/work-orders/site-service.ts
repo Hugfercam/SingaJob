@@ -18,10 +18,11 @@ export async function activePolicy(companyId: string): Promise<CheckOptions | nu
 export async function siteFor(actor: Actor, id: string) {
   const order = await getPrisma().workOrder.findFirst({
     where: { id, companyId: actor.companyId, assignedToId: actor.userId },
-    select: { status: true, project: { select: { companyId: true, siteReference: true } } },
+    select: { status: true, projectId: true, siteReference: true, project: { select: { companyId: true, siteReference: true } } },
   });
   if (!order) return null;
-  const ref = order.project?.companyId === actor.companyId ? order.project.siteReference : null;
+  const ref = order.projectId === null ? order.siteReference :
+    order.project?.companyId === actor.companyId ? order.project.siteReference : null;
   return { status: order.status, ref: validReference(ref) ? ref : null };
 }
 

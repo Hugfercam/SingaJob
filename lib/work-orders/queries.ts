@@ -84,6 +84,7 @@ export type WorkOrderDetail = {
   clientAddress: string | null;
   clientEmail: string | null;
   projectId: string | null;
+  pendingLocation?: boolean;
   projectName: string | null;
   templateName: string | null;
   assigneeName: string | null;
@@ -114,6 +115,7 @@ export async function getWorkOrder(
       completedAt: true,
       createdAt: true,
       projectId: true,
+      siteProposal: viewer.role === "TECHNICIAN" ? false : { select: { id: true } },
       client: { select: { id: true, name: true, address: true, email: true } },
       project: { select: { name: true } },
       template: { select: { name: true } },
@@ -143,6 +145,7 @@ export async function getWorkOrder(
     clientAddress: workOrder.client.address,
     clientEmail: workOrder.client.email,
     projectId: workOrder.projectId,
+    pendingLocation: !!workOrder.siteProposal,
     projectName: workOrder.project?.name ?? null,
     templateName: workOrder.template?.name ?? null,
     assigneeName: workOrder.assignedTo?.name ?? null,

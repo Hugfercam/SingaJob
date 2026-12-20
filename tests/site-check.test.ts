@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET, POST } from "@/app/api/partes/[id]/verificacion/route";
 import { PUT } from "@/app/api/obras/[id]/referencia/route";
+import { PUT as saveLocation, GET as readLocation } from "@/app/api/partes/[id]/referencia/route";
 import { safeBody } from "@/lib/offline/body";
 import { emptyDraft } from "@/lib/site-policy";
 import { proximity, readOnce, validReference } from "@/lib/work-orders/site-check";
-import { activePolicy, saveCheck } from "@/lib/work-orders/site-service";
+import { activePolicy, saveCheck, siteFor } from "@/lib/work-orders/site-service";
 
 const db = vi.hoisted(() => ({
   actor: vi.fn(),
   sitePolicy: { findUnique: vi.fn() },
   siteCheck: { createMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
   sitePrivacyAccess: { create: vi.fn(), createMany: vi.fn() },
-  siteReference: { createMany: vi.fn(), updateMany: vi.fn() },
+  siteReference: { create: vi.fn(), update: vi.fn() },
+  siteProposal: { create: vi.fn(), delete: vi.fn() },
+  workOrderReference: { create: vi.fn(), update: vi.fn() },
   workOrder: { findFirst: vi.fn() }, project: { findFirst: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ getPrisma: () => ({ ...db, $transaction: (fn: (tx: typeof db) => unknown) => fn(db) }) }));
@@ -43,6 +46,65 @@ beforeEach(() => {
   db.workOrder.findFirst.mockResolvedValue(order);
 });
 afterEach(() => { vi.unstubAllGlobals(); });
+
+const loose = { clientId: "c", client: { address: "Calle de prueba" }, projectId: null,
+  siteReference: null, siteProposal: null, status: "IN_PROGRESS" };
+const location = { ...site, previous: null, projectId: null, confirmed: true, action: "propose" };
+
+it("solo admite la propuesta del técnico asignado sin guardar la lectura ni permitirle validar", async () => {
+  db.workOrder.findFirst.mockResolvedValue(loose);
+  expect((await saveLocation(request({ ...location, action: "validate" }), ctx)).status).toBe(403);
+  expect((await saveLocation(request({ ...location, accuracy: 10, worker: "x" }), ctx)).status).toBe(200);
+  expect(db.workOrder.findFirst.mock.calls[0][0].where).toMatchObject({
+    companyId: "demo", client: { companyId: "demo" }, assignedToId: "t", status: { in: ["PENDING", "IN_PROGRESS"] },
+  });
+  expect(db.siteProposal.create).toHaveBeenCalledWith({ data: { ...site, workOrderId: "p" } });
+  expect(db.workOrderReference.create).not.toHaveBeenCalled();
+  db.workOrder.findFirst.mockResolvedValue(null);
+  expect((await saveLocation(request(location), ctx)).status).toBe(403);
+  expect((await readLocation(request(undefined, "", "otra:t"), ctx)).status).toBe(403);
+});
+
+it("una obra comparte el punto entre partes y oculta la propuesta a otros técnicos", async () => {
+  db.workOrder.findFirst.mockResolvedValue({ ...loose, projectId: "obra" });
+  db.project.findFirst.mockResolvedValue({ siteReference: reference, siteProposal: { id: "pendiente", ...site } });
+  const res = await readLocation(request(), ctx);
+  expect(res.headers.get("Cache-Control")).toContain("no-store");
+  expect(await res.json()).toMatchObject({ proposal: null, pending: true, projectId: "obra" });
+  expect(db.project.findFirst.mock.calls[0][0].where).toMatchObject({ clientId: "c", companyId: "demo", id: "obra" });
+  expect((await saveLocation(request(location), ctx)).status).toBe(409);
+  db.project.findFirst.mockResolvedValue({ siteReference: null });
+  expect((await saveLocation(request({ ...location, projectId: "obra" }), ctx)).status).toBe(200);
+  expect(db.siteProposal.create).toHaveBeenCalledWith({ data: { ...site, projectId: "obra" } });
+});
+
+it("el encargado revisa una propuesta de parte suelto sin publicar versiones antiguas", async () => {
+  db.actor.mockResolvedValue({ ...technician, role: "MANAGER" });
+  db.workOrder.findFirst.mockResolvedValue({ ...loose, siteProposal: { id: "v", ...site } });
+  const payload = { ...location, action: "validate", proposalId: "v" };
+  expect((await saveLocation(request({ ...payload, proposalId: "anterior" }), ctx)).status).toBe(409);
+  expect((await saveLocation(request({ ...payload, radiusMeters: 0 }), ctx)).status).toBe(400);
+  expect(db.siteProposal.delete).not.toHaveBeenCalled();
+  expect((await saveLocation(request(payload), ctx)).status).toBe(200);
+  expect(db.workOrderReference.create.mock.calls[0][0].data).toMatchObject({ workOrderId: "p", ...site });
+  expect(db.siteProposal.delete).toHaveBeenCalledWith({ where: { id: "v" } });
+  expect(db.siteReference.create).not.toHaveBeenCalled();
+});
+
+it("tras el cierre solo permite a oficina descartar la propuesta pendiente", async () => {
+  db.actor.mockResolvedValue({ ...technician, role: "MANAGER" });
+  db.workOrder.findFirst.mockResolvedValue({ ...loose, status: "COMPLETED", siteProposal: { id: "v", ...site } });
+  expect((await saveLocation(request({ ...location, action: "validate", proposalId: "v" }), ctx)).status).toBe(403);
+  expect((await saveLocation(request({ ...location, action: "reject", proposalId: "v" }), ctx)).status).toBe(200);
+  expect(db.workOrderReference.create).not.toHaveBeenCalled();
+});
+
+it("una propuesta nunca sustituye a la referencia validada en una comprobación", async () => {
+  db.workOrder.findFirst.mockResolvedValue({ ...loose, siteProposal: site });
+  expect((await siteFor(technician, "p"))?.ref).toBeNull();
+  db.workOrder.findFirst.mockResolvedValue({ ...loose, siteReference: reference });
+  expect((await siteFor(technician, "p"))?.ref).toEqual(reference);
+});
 
 it("aplica el margen de precisión y descarta lecturas antiguas o inválidas", () => {
   const result = (latitude: number, accuracy: number, timestamp = now) =>
@@ -113,12 +175,11 @@ it("degrada a sin verificar si cambia o falta la referencia", async () => {
   expect(db.siteCheck.createMany).toHaveBeenCalledTimes(2);
 });
 
-it("limita la referencia a administración, con confirmación y control de versión", async () => {
+it("limita la validación a oficina, con confirmación y control de versión", async () => {
   const payload = { ...site, previous: null, confirmed: true };
   expect((await PUT(request(payload), ctx)).status).toBe(403);
   db.actor.mockResolvedValue({ ...technician, role: "ADMIN" });
   db.project.findFirst.mockResolvedValue({ id: "p", siteReference: null });
-  db.siteReference.createMany.mockResolvedValue({ count: 1 });
   expect((await PUT(request({ ...payload, confirmed: false }), ctx)).status).toBe(400);
   expect((await PUT(request({ ...payload, previous: "old" }), ctx)).status).toBe(409);
   expect((await PUT(request(payload), ctx)).status).toBe(200);

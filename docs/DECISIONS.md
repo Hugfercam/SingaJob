@@ -447,3 +447,18 @@ hasta la siguiente vigencia. Se preserva Jornada y se excluyen gastos anulados.
 Las obras sin margen calculable se separan de los totales para evitar sesgos
 por importes ausentes. El margen conjunto se calcula sobre la venta agregada.
 El resultado depende de los gastos registrados y de la vinculación a obra.
+
+## D-033 — Punto fijo de acceso para obras y partes sueltos
+
+Las referencias de obra se comparten entre sus partes. Solo los partes sin
+obra utilizan una referencia propia. Una propuesta puede pertenecer a un
+único destino. El técnico asignado propone desde un parte abierto y la
+oficina valida o descarta en una transacción con control de versión. Las
+propuestas se retiran al resolverlas. Quedan fuera del mapa de puntos y de
+las comprobaciones de presencia mientras estén pendientes.
+
+El GPS es puntual, opcional y editable antes del envío. No se guarda un
+historial de lecturas. El punto confirmado y su radio son datos de ubicación
+del trabajo. La consulta de calles y la búsqueda de dirección requieren
+acciones separadas. El buscador queda deshabilitado sin proveedor configurado.
+La política de verificación continúa siendo independiente.

@@ -129,10 +129,10 @@ function Explorer({ sites }: { sites: ActiveSite[] }) {
   const filtered = sites.filter(site => (site.name + " " + (site.address ?? "")).toLowerCase().includes(filter.trim().toLowerCase()));
   const selected = filtered.find(site => site.id === id) ?? filtered.find(site => site.point) ?? filtered[0];
   const located = filtered.filter(site => site.point).length;
-  if (!sites.length) return <p role="status">No hay obras activas en esta empresa.</p>;
+  if (!sites.length) return <p role="status">No hay obras activas ni partes sueltos pendientes o en curso.</p>;
   return (
     <>
-      <label className="block text-sm font-semibold text-ink">Buscar obra o dirección
+      <label className="block text-sm font-semibold text-ink">Buscar obra, parte o dirección
         <input type="search" className="tap mt-1 block w-full min-w-0 rounded-control border border-control bg-paper px-3 text-base font-normal"
           value={filter} onChange={event => setFilter(event.target.value)} />
       </label>
@@ -140,16 +140,17 @@ function Explorer({ sites }: { sites: ActiveSite[] }) {
       {selected && (
         <div className="grid min-w-0 gap-4 @3xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
           {located ? <MapView key={filter} sites={filtered} selected={selected.id} select={select} /> : (
-            <p className="rounded-card bg-brand-soft p-4 text-sm">Administración puede validar el perímetro desde la ficha de cada obra.</p>
+            <p className="rounded-card bg-brand-soft p-4 text-sm">Elige una obra o un parte y pulsa «Configurar ubicación» para situarlo en el mapa.</p>
           )}
           <div className="min-w-0">
             <section aria-live="polite" className="rounded-card border border-line bg-paper p-3 wrap-anywhere">
               <h3 className="font-display text-xl font-bold text-brand">{filtered.indexOf(selected) + 1} · {selected.name}</h3>
+              <p className="text-sm font-semibold text-accent-ink">{selected.orderId ? "Parte suelto" : "Obra"}</p>
               <p className="text-sm text-ink-soft">{selected.address || "Sin dirección"}</p>
               <p className="mt-2 text-sm font-semibold">Partes en curso · {selected.inProgress}</p>
               {selected.check && <CheckSummary key={selected.id} check={selected.check} workOrderId={selected.check.workOrderId} />}
-              <Link href={"/clientes/" + selected.clientId + "/obras/" + selected.id} prefetch={false}
-                className="tap inline-flex items-center text-sm font-semibold text-brand underline underline-offset-4">Abrir obra →</Link>
+              <Link href={(selected.orderId ? "/partes/" + selected.orderId : "/clientes/" + selected.clientId + "/obras/" + selected.id) + "#ubicacion"} prefetch={false}
+                className="tap inline-flex items-center text-sm font-semibold text-brand underline underline-offset-4">{selected.pending ? "Revisar propuesta" : selected.point ? "Ver ubicación" : "Configurar ubicación"} →</Link>
             </section>
             <ol className="mt-3 max-h-60 divide-y divide-line overflow-y-auto">
               {filtered.map((site, index) => (
@@ -160,7 +161,7 @@ function Explorer({ sites }: { sites: ActiveSite[] }) {
                     <span className={"grid size-7 shrink-0 place-items-center rounded-full font-semibold text-white " +
                       (!site.point ? "bg-ink-soft" : site.inProgress ? "bg-accent-ink" : "bg-brand")}>{index + 1}</span>
                     <span className="min-w-0 wrap-anywhere"><strong>{site.name}</strong>
-                      <span className="block text-xs text-ink-soft">{site.point ? "Partes en curso · " + site.inProgress : "Sin referencia"}</span>
+                      <span className="block text-xs text-ink-soft">{site.orderId ? "Parte · " : "Obra · "}{site.pending ? "Por revisar" : site.point ? "Con ubicación" : "Sin referencia"}</span>
                     </span>
                   </button>
                 </li>
@@ -217,7 +218,7 @@ export function SiteMap({ owner }: { owner: string }) {
   return (
     <Card as="section" className="@container flex min-w-0 flex-col gap-3 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-bold text-brand">Mapa de obras activas</h2>
+        <h2 className="font-display text-xl font-bold text-brand">Mapa de obras y partes sueltos</h2>
         <div className="flex flex-wrap gap-2">
           {status === "ready" && <button type="button" onClick={load} className="tap text-sm font-semibold text-brand">Actualizar</button>}
           <Button type="button" size="sm" variant="secondary" onClick={status === "closed" ? load : close}>
@@ -229,7 +230,7 @@ export function SiteMap({ owner }: { owner: string }) {
       {status === "error" && <div role="alert">No se pudo consultar el mapa. Revisa la conexión y la sesión.
         <Button type="button" variant="ghost" onClick={load}>Reintentar</Button></div>}
       {sites && <>
-        <p className="text-sm text-ink-soft">Cada punto es una obra. La última comprobación no indica quién está allí ahora.</p>
+        <p className="text-sm text-ink-soft">Cada punto es un lugar de trabajo validado. La última comprobación no indica quién está allí ahora.</p>
         <Explorer sites={sites} />
       </>}
     </Card>

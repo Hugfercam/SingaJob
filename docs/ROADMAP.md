@@ -196,8 +196,11 @@ Requiere la migración de apariencia antes del despliegue.
 - **14.2** Gastos de materiales, subcontratas y otros conceptos con anulación.
 - **14.3** Previsión, desviaciones y margen provisional sin IVA por obra y en conjunto.
 
-Publicar juntas tras verificar las migraciones anteriores y aplicar la única nueva
-migración de este bloque, `20261221001000_project_costs`.
+Las tres primeras entregas comparten `20261221001000_project_costs`.
+
+- **14.4** [Ubicación de obras y partes sueltos](tasks/T-056-ubicaciones.md).
+  GPS puntual, mapa ajustable, búsqueda opcional y revisión por oficina.
+  Requiere además `20261221002000_site_locations` antes de publicar.
 
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 

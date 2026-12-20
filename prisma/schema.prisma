@@ -270,6 +270,7 @@ model ClientNote {
 // `companyId` está duplicado a propósito para poder filtrar por empresa sin
 // depender del join con el cliente; al crear se valida que coincida.
 model Project {
+  siteProposal SiteProposal?
   siteReference SiteReference?
   id        String        @id @default(cuid())
   companyId String
@@ -375,6 +376,8 @@ enum WorkOrderStatus {
 // `fieldsSnapshot` es una copia de la definición de la plantilla en el momento
 // de crear el parte: editar la plantilla después no altera partes ya hechos.
 model WorkOrder {
+  siteProposal SiteProposal?
+  siteReference WorkOrderReference?
   // Copia al crear el documento. No consultar los textos actuales al reimprimir.
   thanks String? @db.VarChar(160)
   footer String? @db.VarChar(120)
@@ -722,6 +725,30 @@ model SitePrivacyAccess {
 }
 
 // Referencia fija de la obra. Sin escrituras hasta 11.6.
+model SiteProposal {
+  id           String @id @default(cuid())
+  projectId    String? @unique
+  workOrderId  String? @unique
+  latitude     Float
+  longitude    Float
+  radiusMeters Int
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workOrder    WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@map("site_proposals")
+}
+
+model WorkOrderReference {
+  workOrderId  String @id
+  latitude     Float
+  longitude    Float
+  radiusMeters Int
+  validatedAt  DateTime
+  workOrder    WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@map("work_order_references")
+}
+
 model SiteReference {
   projectId    String   @id
   latitude     Float

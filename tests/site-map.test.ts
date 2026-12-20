@@ -36,8 +36,8 @@ beforeEach(() => {
   db.actor.mockResolvedValue(office);
   db.policy.mockResolvedValue({ revision: 3 });
   db.project.findMany.mockResolvedValue([site, { ...site, id: "p2", siteReference: null }]);
-  db.workOrder.findMany.mockResolvedValue([{ projectId: "p", siteChecks: [end] },
-    { projectId: "p", siteChecks: [{ ...start, workOrderId: "w2" }] }]);
+  db.workOrder.findMany.mockImplementation(({ select }) => select.siteChecks ? [{ projectId: "p", siteChecks: [end] },
+    { projectId: "p", siteChecks: [{ ...start, workOrderId: "w2" }] }] : []);
   db.workOrderNotice.findMany.mockResolvedValue(["COMPLETED","IN_PROGRESS"].map((status, i) => ({
     id: 2 - i, status, workOrderId: "w", workOrder: { title: "Obra" }, createdAt: new Date(),
   })));
@@ -64,7 +64,7 @@ it("filtra obras activas, conserva las no ubicadas y audita la última lectura s
   expect(sites[1]).toMatchObject({ point: null, check: null });
   expect(JSON.stringify(sites)).not.toMatch(/privado|workerId|radiusMeters/);
   expect(db.project.findMany.mock.calls[0][0].where).toEqual({ companyId: "a", status: "ACTIVE", client: { companyId: "a" } });
-  expect(db.workOrder.findMany.mock.calls[0][0].select.siteChecks.where).toMatchObject({
+  expect(db.workOrder.findMany.mock.calls[1][0].select.siteChecks.where).toMatchObject({
     worker: { companyId: "a" }, expiresAt: { gt: expect.any(Date) },
   });
   expect(db.sitePrivacyAccess.createMany.mock.calls[0][0].data).toMatchObject([
@@ -76,8 +76,22 @@ it("sin política activa mantiene el mapa de obras sin consultar resultados", as
   db.policy.mockResolvedValue(null);
   const sites = await activeSites({ ...office, role: "ADMIN" });
   expect(sites[0]).toMatchObject({ point, check: null });
-  expect(db.workOrder.findMany).not.toHaveBeenCalled();
+  expect(db.workOrder.findMany).toHaveBeenCalledTimes(1);
+  expect(db.workOrder.findMany.mock.calls[0][0].select.siteChecks).toBeUndefined();
   expect(db.sitePrivacyAccess.createMany).not.toHaveBeenCalled();
+});
+
+it("incluye partes sueltos abiertos y señala pendientes sin exponer coordenadas propuestas", async () => {
+  db.project.findMany.mockResolvedValue([]);
+  db.workOrder.findMany.mockResolvedValueOnce([{ id: "w", client: { address: "Prueba" }, status: "IN_PROGRESS",
+    title: "Reparación", siteReference: null, siteProposal: { id: "privado", ...point } }])
+    .mockResolvedValueOnce([{ id: "w", projectId: null, siteChecks: [start] }]);
+  const sites = await activeSites(office);
+  expect(sites[0]).toMatchObject({ orderId: "w", pending: true, point: null, inProgress: 1, check: { moment: "START" } });
+  expect(JSON.stringify(sites)).not.toMatch(/privado|latitude/);
+  expect(db.workOrder.findMany.mock.calls[0][0].where).toMatchObject({
+    companyId: "a", projectId: null, status: { in: ["PENDING", "IN_PROGRESS"] },
+  });
 });
 
 it("asocia inicio y cierre sin generar avisos nuevos ni repetir lecturas en sondeos normales", async () => {
