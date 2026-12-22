@@ -4,7 +4,7 @@
 > Actualizar cuando se pause o termine una tarea relevante. Mantener breve (idealmente una pantalla).
 
 ## Última actualización
-- Fecha: 2026-12-20
+- Fecha: 2026-12-22
 - Rama actual: `main`
 - Fase: 14.4 en local. Sin comprobación directa de migraciones ni despliegue en Neon.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
@@ -13,6 +13,7 @@
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-057](tasks/T-057-readme.md) — README actualizado hasta la 14.4 con 16 capturas locales y un albarán de muestra. 432 pruebas correctas. Sin cambios en la aplicación.
 - [T-056](tasks/T-056-ubicaciones.md) — Ubicaciones de obras y partes sueltos. 432 pruebas, lint y compilación correctos. Verificar migraciones anteriores y aplicar 20261221002000_site_locations antes de publicar. Buscador opcional sin configurar. Pendiente móvil físico.
 - [T-055](tasks/T-055-rentabilidad.md) — Rentabilidad por obra para administración y encargados. 422 pruebas correctas. Comprobar migraciones del CRM y de costes en Neon antes de publicar juntas las tres entregas de la fase 14. Pendiente prueba con sesión real.
 - [T-054](tasks/T-054-seguimiento-presupuestos.md) — Seguimiento por presupuesto. 414 pruebas, lint y compilación correctos. Revisar 85153d4 y aplicar las migraciones previstas en destino antes de publicar. Pendiente PWA real.
