@@ -6,6 +6,7 @@ import { getPrisma } from "@/lib/db";
 import type { Role } from "@/lib/generated/prisma/client";
 
 import { generateSessionToken, hashSessionToken } from "./token";
+import { lockActiveAccount } from "./account";
 
 export const SESSION_COOKIE = "signajob_session";
 
@@ -85,21 +86,27 @@ export async function requestMeta(): Promise<SessionMeta> {
 export async function createSession(
   userId: string,
   meta: SessionMeta = {},
-): Promise<void> {
+  accessVersion = 0,
+): Promise<boolean> {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + ABSOLUTE_DAYS * DAY_MS);
   const token = generateSessionToken();
 
-  await getPrisma().session.create({
-    data: {
-      userId,
-      tokenHash: hashSessionToken(token),
-      expiresAt,
-      lastUsedAt: now,
-      userAgent: meta.userAgent?.slice(0, 512) ?? null,
-      ip: meta.ip?.slice(0, 64) ?? null,
-    },
+  const created = await getPrisma().$transaction(async tx => {
+    if (!await lockActiveAccount(tx, userId, accessVersion)) return false;
+    await tx.session.create({
+      data: {
+        userId,
+        tokenHash: hashSessionToken(token),
+        expiresAt,
+        lastUsedAt: now,
+        userAgent: meta.userAgent?.slice(0, 512) ?? null,
+        ip: meta.ip?.slice(0, 64) ?? null,
+      },
+    });
+    return true;
   });
+  if (!created) return false;
 
   const store = await cookies();
 
@@ -111,6 +118,7 @@ export async function createSession(
     secure: process.env.NODE_ENV === "production",
     maxAge: ABSOLUTE_DAYS * 24 * 60 * 60,
   });
+  return true;
 }
 
 /**
@@ -182,9 +190,11 @@ async function readSessionUncached(
   }
 
   if (now - session.lastUsedAt.getTime() > TOUCH_INTERVAL_MS) {
-    await prisma.session
-      .update({ where: { id: session.id }, data: { lastUsedAt: new Date(now) } })
-      .catch(() => undefined);
+    const touched = await prisma.session.updateMany({
+      where: { id: session.id, expiresAt: { gt: new Date(now) }, user: { active: true } },
+      data: { lastUsedAt: new Date(now) },
+    });
+    if (!touched.count) return null;
   }
 
   return {

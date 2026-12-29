@@ -462,3 +462,22 @@ historial de lecturas. El punto confirmado y su radio son datos de ubicación
 del trabajo. La consulta de calles y la búsqueda de dirección requieren
 acciones separadas. El buscador queda deshabilitado sin proveedor configurado.
 La política de verificación continúa siendo independiente.
+
+## D-034 — Acceso compartido y suspensión reversible
+
+PostgreSQL mantiene una ventana de cinco intentos por operación y correo
+normalizado durante quince minutos. Evita depender de la memoria de cada
+instancia y no añade un servicio externo. El contador almacena un resumen
+SHA-256 de la clave, que es seudónimo y no debe tratarse como dato anónimo.
+Se retiran ventanas vencidas en lotes al llegar solicitudes. Un fallo de la
+consulta impide continuar con la operación protegida.
+
+Se bloquea la fila de usuario al crear una sesión, emitir o consumir un enlace
+y gestionar el acceso. La versión cambia al revocar, suspender, reactivar o
+restablecer contraseña, por lo que un inicio de sesión anterior al cambio no
+puede emitir una sesión a posteriori. Los enlaces se invalidan y las sesiones
+se retiran junto con sus suscripciones push en la misma transacción.
+
+Solo administración puede gestionar otras cuentas de su empresa. Se conserva
+el historial y no se cierran jornadas ni se reasignan partes automáticamente.
+La revocación en servidor no borra el contenido local de un móvil sin conexión.

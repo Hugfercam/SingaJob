@@ -13,6 +13,8 @@ import { revokeInvitation } from "@/lib/invitations/actions";
 import { listPendingInvitations } from "@/lib/invitations/queries";
 import { assignWorkOrder } from "@/lib/team/actions";
 import { getTeamBoard } from "@/lib/team/queries";
+import { listTeamAccess } from "@/lib/team/access";
+import { AccessControl } from "@/components/team/access-control";
 import { formatClock, formatDuration } from "@/lib/time-tracking/format";
 import { workOrderStatusLabel } from "@/lib/domain/work-orders";
 
@@ -33,9 +35,10 @@ export default async function TeamPage() {
   const isAdmin = user.role === Role.ADMIN;
 
   const now = new Date();
-  const [board, pending] = await Promise.all([
+  const [board, pending, accounts] = await Promise.all([
     getTeamBoard(company.id, now),
     isAdmin ? listPendingInvitations(company.id) : Promise.resolve([]),
+    isAdmin ? listTeamAccess() : Promise.resolve([]),
   ]);
 
   const technicians = board.members.map((member) => ({
@@ -221,6 +224,7 @@ export default async function TeamPage() {
               ) : null}
             </section>
           ) : null}
+          {isAdmin && <AccessControl members={accounts} />}
         </aside>
       </div>
     </div>

@@ -301,6 +301,6 @@ export async function acceptInvitation(
     return { error: "No se pudo completar la invitación. Pide una nueva.", name };
   }
 
-  await createSession(userId, await requestMeta());
+  if (!await createSession(userId, await requestMeta())) redirect("/login");
   redirect("/panel");
 }

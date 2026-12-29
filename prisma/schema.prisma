@@ -78,6 +78,7 @@ model CompanyBrand {
 // El email es único GLOBAL, no por empresa: el login se hace con email y
 // contraseña sin pedir la empresa, así que dos empresas no pueden compartirlo.
 model User {
+  accessVersion Int @default(0)
   siteChecks SiteCheck[]
   noticePreferences Json?
   id           String   @id @default(cuid())
@@ -109,6 +110,17 @@ model User {
   @@unique([companyId, id])
   @@index([companyId])
   @@map("users")
+}
+
+// Ventana compartida de intentos por operación y correo normalizado.
+model AuthAttempt {
+  digest    String   @id @db.Char(64)
+  attempts  Int
+  revision  String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("auth_attempts")
 }
 
 // Sesión de un usuario. Se guarda el HASH del token, no el token:

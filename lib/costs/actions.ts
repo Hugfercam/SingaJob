@@ -22,7 +22,7 @@ function calendarDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
 }
 
-export async function saveCost(form: FormData) {
+export async function saveCost(form: FormData): Promise<{ ok: true; error?: never } | { error: string; ok?: never }> {
   const { scope, actor } = await costAccess();
   const field = (name: string) => readField(form, name);
   const op = field("op");

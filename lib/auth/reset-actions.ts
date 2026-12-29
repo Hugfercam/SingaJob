@@ -16,7 +16,8 @@ import {
   RESET_REQUEST_MESSAGE,
   resetExpiryFrom,
 } from "./password-reset";
-import { checkRateLimit } from "./rate-limit";
+import { attemptDigest, checkRateLimit } from "./rate-limit";
+import { lockActiveAccount, revokeAccess } from "./account";
 import { generateSessionToken, hashSessionToken } from "./token";
 
 export type ResetState = { ok: string } | { error: string } | null;
@@ -37,7 +38,8 @@ export async function requestPasswordReset(
     return { error: "Ese email no parece válido." };
   }
 
-  const limit = checkRateLimit(`reset:${email}`);
+  const limit = await checkRateLimit(`reset:${email}`).catch(() => null);
+  if (!limit) return { error: "No se pudo procesar la solicitud. Inténtalo más tarde." };
 
   if (!limit.allowed) {
     // Sin pistas: mismo mensaje que si se hubiera enviado.
@@ -47,7 +49,7 @@ export async function requestPasswordReset(
   const prisma = getPrisma();
   const user = await prisma.user.findFirst({
     where: { email, active: true },
-    select: { id: true, name: true },
+    select: { id: true, name: true, accessVersion: true },
   });
 
   if (user) {
@@ -55,19 +57,22 @@ export async function requestPasswordReset(
     const now = new Date();
 
     // Un enlace nuevo anula los anteriores: solo puede haber uno vivo.
-    await prisma.$transaction([
-      prisma.passwordReset.updateMany({
+    const issued = await prisma.$transaction(async tx => {
+      if (!await lockActiveAccount(tx, user.id, user.accessVersion)) return false;
+      await tx.passwordReset.updateMany({
         where: { userId: user.id, usedAt: null },
         data: { usedAt: now },
-      }),
-      prisma.passwordReset.create({
+      });
+      await tx.passwordReset.create({
         data: {
           userId: user.id,
           tokenHash: hashSessionToken(token),
           expiresAt: resetExpiryFrom(now),
         },
-      }),
-    ]);
+      });
+      return true;
+    });
+    if (!issued) return { ok: RESET_REQUEST_MESSAGE };
 
     const base = (process.env.APP_URL ?? "").replace(/\/+$/, "");
 
@@ -96,8 +101,8 @@ export async function setNewPassword(
   formData: FormData,
 ): Promise<ResetState> {
   const token = readField(formData, "token");
-  const password = readField(formData, "password");
-  const repeat = readField(formData, "repeat");
+  const password = readField(formData, "password", false);
+  const repeat = readField(formData, "repeat", false);
 
   if (!token) {
     return { error: RESET_INVALID_MESSAGE };
@@ -109,6 +114,7 @@ export async function setNewPassword(
     };
   }
 
+  if (password.length > 200) return { error: "La contraseña no puede pasar de 200 caracteres." };
   if (password !== repeat) {
     return { error: "Las dos contraseñas no coinciden." };
   }
@@ -116,28 +122,32 @@ export async function setNewPassword(
   const prisma = getPrisma();
   const record = await prisma.passwordReset.findUnique({
     where: { tokenHash: hashSessionToken(token) },
-    select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    select: { id: true, userId: true, expiresAt: true, usedAt: true,
+      user: { select: { active: true, accessVersion: true, email: true } } },
   });
 
-  if (!record || !isResetUsable(record, new Date())) {
+  if (!record?.user.active || !isResetUsable(record, new Date())) {
     return { error: RESET_INVALID_MESSAGE };
   }
 
   const passwordHash = await hashPassword(password);
-  const now = new Date();
-
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      data: { passwordHash },
-    }),
-    prisma.passwordReset.update({
-      where: { id: record.id },
+  const changed = await prisma.$transaction(async tx => {
+    if (!await lockActiveAccount(tx, record.userId, record.user.accessVersion)) return false;
+    const now = new Date();
+    const claimed = await tx.passwordReset.updateMany({
+      where: { id: record.id, userId: record.userId, usedAt: null, expiresAt: { gt: now } },
       data: { usedAt: now },
-    }),
-    // Si alguien había robado una sesión, deja de servir.
-    prisma.session.deleteMany({ where: { userId: record.userId } }),
-  ]);
+    });
+    if (!claimed.count) return false;
+    await tx.user.update({
+      where: { id: record.userId },
+      data: { passwordHash, accessVersion: { increment: 1 } },
+    });
+    await revokeAccess(tx, record.userId);
+    await tx.authAttempt.deleteMany({ where: { digest: attemptDigest(`login:${record.user.email}`) } });
+    return true;
+  });
+  if (!changed) return { error: RESET_INVALID_MESSAGE };
 
   redirect("/login?recuperada=1");
 }

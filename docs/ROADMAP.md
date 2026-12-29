@@ -196,6 +196,19 @@ Las tres primeras entregas comparten `20261221001000_project_costs`.
   GPS puntual, mapa ajustable, búsqueda opcional y revisión por oficina.
   Requiere además `20261221002000_site_locations` antes de publicar.
 
+## Fase 15 · Seguridad y preparación para publicación
+
+- **15.1** [Inventario defensivo y evidencias locales](tasks/T-058-contacto-seguridad.md).
+- **15.2** [Acceso, sesiones y suspensión de usuarios](tasks/T-059-acceso.md).
+  Preparada en local. Requiere `20261229001000_shared_access` antes de publicar.
+- **15.3** Aislamiento por empresa y permisos por perfil.
+- **15.4** Archivos, firmas, documentos e importes.
+- **15.5** PWA, datos sin conexión y avisos en dispositivos compartidos.
+- **15.6** Ubicaciones, privacidad y conservación.
+- **15.7** Configuración de producción, integraciones, secretos y dependencias.
+- **15.8** Recuperación de copias e incidentes.
+- **15.9** Informe de controles verificados, pendientes y responsables.
+
 ## Bloque 3 del rediseño · Experiencia de campo y acabado profesional
 
 - **Fase 9.** Experiencia móvil del técnico. Listado y ejecución de partes,

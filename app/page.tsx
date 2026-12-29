@@ -47,6 +47,9 @@ function BetaInfo() {
   );
 }
 
+const contactEmail = "signajobapp@gmail.com";
+const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent("Me interesa la beta de SignaJob")}`;
+
 const benefits = [
   ["Funciona sin cobertura", "M2 2l20 20M2 8q2-2 4-2M10 5q7-1 12 3M5 12q2-2 5-2M15 10l4 2M8 16q4-3 8 0M12 20h.01"],
   ["Fotos y materiales", "M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"],
@@ -56,16 +59,23 @@ const benefits = [
 export default function LandingPage() {
   return (
     <div id="inicio" className="min-h-dvh bg-paper">
-      <header className="mx-auto flex max-w-[90rem] items-center justify-between border-b border-brand/25 px-5 py-4 text-brand sm:px-10 lg:px-14">
-        <p className="flex items-center gap-2 font-display text-2xl font-bold sm:text-4xl">
-          <Image src="/brand/mark.png" alt="" width={48} height={48} className="size-9 sm:size-12" />
+      <header className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-2 border-b border-brand/25 px-3 py-4 text-brand min-[380px]:px-5 sm:px-8 lg:px-14">
+        <p className="flex items-center gap-1 font-display text-xl font-bold min-[380px]:text-2xl sm:gap-2 sm:text-3xl lg:text-4xl">
+          <Image src="/brand/mark.png" alt="" width={48} height={48} className="size-7 min-[380px]:size-9 sm:size-12" />
           SignaJob
         </p>
-        <nav aria-label="Principal" className="flex items-center gap-8 font-medium">
+        <nav aria-label="Principal" className="flex items-center gap-3 text-sm font-medium sm:gap-5 sm:text-base lg:gap-8">
           <a className="hidden hover:underline md:block" href="#como-funciona">Cómo funciona</a>
           <a className="hidden hover:underline lg:block" href="#oficios">Oficios</a>
           <a className="hidden hover:underline md:block" href="#preguntas">Preguntas frecuentes</a>
-          <Link href="/login" className="tap inline-flex items-center rounded-control border border-brand px-5 hover:bg-brand-soft">
+          <a className="tap inline-flex items-center gap-2 font-semibold text-accent-ink hover:underline" href="#contacto">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="hidden size-5 lg:block">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+            Contacto
+          </a>
+          <Link href="/login" className="tap inline-flex items-center rounded-control border border-brand px-3 hover:bg-brand-soft sm:px-5">
             Entrar
           </Link>
         </nav>
@@ -251,6 +261,16 @@ export default function LandingPage() {
             <RegisterLabel /> <span aria-hidden="true">→</span>
           </Link>
           <BetaInfo />
+          <div id="contacto" className="mx-auto mt-10 flex max-w-3xl flex-col items-center gap-5 border-t border-paper/30 pt-8 sm:flex-row sm:justify-between sm:text-left">
+            <div>
+              <h3 className="font-display text-2xl font-bold">¿Te interesa probar SignaJob?</h3>
+              <p className="mt-2">Escríbenos y te ayudamos a empezar en la beta.</p>
+              <p className="mt-1 select-all font-semibold text-accent-light">{contactEmail}</p>
+            </div>
+            <a href={contactHref} className="tap inline-flex shrink-0 items-center justify-center rounded-control bg-accent-light px-5 py-3 font-semibold text-brand hover:bg-paper">
+              Escribir al equipo
+            </a>
+          </div>
         </section>
       </main>
 
@@ -266,6 +286,7 @@ export default function LandingPage() {
               ["#ejemplo", "Albarán de ejemplo"],
               ["#oficios", "Oficios"],
               ["#preguntas", "Preguntas frecuentes"],
+              ["#contacto", "Contacto"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="tap inline-flex items-center hover:underline">{label}</a>
             ))}

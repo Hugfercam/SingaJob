@@ -15,6 +15,7 @@ import { createSession, destroySession, requestMeta } from "./session";
 
 const MIN_PASSWORD_LENGTH = 10;
 const MAX_PASSWORD_LENGTH = 200;
+const unavailable = "No se pudo comprobar el acceso. Inténtalo en unos minutos.";
 
 /**
  * Hash válido de una contraseña ficticia. Se usa cuando el email no existe,
@@ -80,7 +81,8 @@ export async function registerCompany(
       return { error: "Escribe el código de acceso.", values };
     }
 
-    const codeLimit = checkRateLimit(`beta:${email}`);
+    const codeLimit = await checkRateLimit(`beta:${email}`).catch(() => null);
+    if (!codeLimit) return { error: unavailable, values };
 
     if (!codeLimit.allowed) {
       const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
@@ -95,7 +97,7 @@ export async function registerCompany(
       return { error: "El código de acceso no es válido.", values };
     }
 
-    resetRateLimit(`beta:${email}`);
+    await resetRateLimit(codeLimit);
   }
 
   const prisma = getPrisma();
@@ -149,7 +151,7 @@ export async function registerCompany(
     return { error: "No se pudo crear la cuenta. Inténtalo de nuevo.", values };
   }
 
-  await createSession(userId, await requestMeta());
+  if (!await createSession(userId, await requestMeta())) redirect("/login");
   redirect("/panel");
 }
 
@@ -168,7 +170,8 @@ export async function login(
   }
 
   const limitKey = `login:${email}`;
-  const limit = checkRateLimit(limitKey);
+  const limit = await checkRateLimit(limitKey).catch(() => null);
+  if (!limit) return { error: unavailable, values };
 
   if (!limit.allowed) {
     const minutes = Math.max(1, Math.ceil(limit.retryAfterMs / 60_000));
@@ -186,6 +189,7 @@ export async function login(
     select: {
       id: true,
       active: true,
+      accessVersion: true,
       passwordHash: true,
       company: { select: { betaAdmittedAt: true } },
     },
@@ -208,7 +212,8 @@ export async function login(
       };
     }
 
-    const codeLimit = checkRateLimit(`beta:${email}`);
+    const codeLimit = await checkRateLimit(`beta:${email}`).catch(() => null);
+    if (!codeLimit) return { error: unavailable, values, codeRequired: true };
 
     if (!codeLimit.allowed) {
       const minutes = Math.max(1, Math.ceil(codeLimit.retryAfterMs / 60_000));
@@ -228,7 +233,7 @@ export async function login(
       };
     }
 
-    resetRateLimit(`beta:${email}`);
+    await resetRateLimit(codeLimit);
   }
 
   // Se verifica siempre, exista o no el usuario, para no filtrar qué emails
@@ -242,8 +247,10 @@ export async function login(
     return { error: "Email o contraseña incorrectos.", values, codeRequired: codeNeeded };
   }
 
-  resetRateLimit(limitKey);
-  await createSession(user.id, await requestMeta());
+  await resetRateLimit(limit);
+  if (!await createSession(user.id, await requestMeta(), user.accessVersion)) {
+    return { error: "El acceso ha cambiado. Vuelve a iniciar sesión.", values };
+  }
   redirect("/panel");
 }
 
