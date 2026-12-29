@@ -1,5 +1,6 @@
 import { readDocumentNote } from "@/lib/email/document-note";
 import { apiError, getActor } from "@/lib/api/auth";
+import { isOfficeRole } from "@/lib/domain/roles";
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { isEmailConfigured, sendEmail } from "@/lib/email/client";
@@ -23,6 +24,7 @@ export async function POST(
     return apiError(401, "Tu sesión ha caducado. Vuelve a entrar.");
   }
 
+  if (!isOfficeRole(actor.role)) return apiError(403, "Solo oficina puede enviar presupuestos.");
   const note = await readDocumentNote(request);
   if (note === null) return apiError(400, "Revisa el mensaje del correo. Admite hasta 600 caracteres.");
 

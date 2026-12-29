@@ -65,7 +65,7 @@ export default async function WorkOrderPage({
   }
 
   const [lines, siteOptions] = await Promise.all([
-    listLines(auth.company.id, workOrder.id),
+    listLines(auth.company.id, workOrder.id, viewer),
     activePolicy(auth.company.id).catch(() => null),
   ]);
   const owner = ownerKey(auth.company.id, auth.user.id);

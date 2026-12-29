@@ -45,7 +45,7 @@ it("publica el inicio confirmado solo para la oficina activa de la empresa y exc
     select: { id: true, noticePreferences: true },
   });
   expect(db.workOrder.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-    where: { companyId: "demo", assignedToId: "t", id: "p", status: "PENDING" },
+    where: expect.objectContaining({ companyId: "demo", assignedToId: "t", id: "p", status: "PENDING" }),
   }));
   expect(db.workOrderNotice.createManyAndReturn).toHaveBeenCalledWith({
     select: { id: true, recipientId: true },

@@ -1,4 +1,5 @@
 import { getPrisma } from "@/lib/db";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 /**
  * Almacenamiento de adjuntos en la base de datos.
@@ -38,13 +39,14 @@ export function buildStorageKey(
 }
 
 export async function writeAttachmentFile(
+  tx: Prisma.TransactionClient,
   storageKey: string,
   bytes: Buffer,
 ): Promise<void> {
   // `upsert` y no `create`: reintentar la misma operación no debe romper.
   // `Uint8Array.from` copia a un búfer propio, que es el tipo exacto que espera
   // Prisma para una columna `Bytes`.
-  await getPrisma().attachmentFile.upsert({
+  await tx.attachmentFile.upsert({
     where: { key: storageKey },
     update: {},
     create: { key: storageKey, bytes: Uint8Array.from(bytes) },
@@ -64,7 +66,7 @@ export async function readAttachmentFile(storageKey: string): Promise<Buffer> {
   return Buffer.from(row.bytes);
 }
 
-export async function deleteAttachmentFile(storageKey: string): Promise<void> {
+export async function deleteAttachmentFile(tx: Prisma.TransactionClient, storageKey: string): Promise<void> {
   // `deleteMany` no falla si ya no está: el registro se borra igual.
-  await getPrisma().attachmentFile.deleteMany({ where: { key: storageKey } });
+  await tx.attachmentFile.deleteMany({ where: { key: storageKey } });
 }

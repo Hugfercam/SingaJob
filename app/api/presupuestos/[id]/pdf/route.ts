@@ -1,4 +1,5 @@
 import { apiError, getActor } from "@/lib/api/auth";
+import { isOfficeRole } from "@/lib/domain/roles";
 import { buildQuote } from "@/lib/pdf/quote-build";
 import { renderQuote } from "@/lib/pdf/render";
 
@@ -12,6 +13,7 @@ export async function GET(
     return apiError(401, "Tu sesión ha caducado. Vuelve a entrar.");
   }
 
+  if (!isOfficeRole(actor.role)) return apiError(403, "Solo oficina puede consultar presupuestos.");
   const { id } = await params;
   const built = await buildQuote({ companyId: actor.companyId, quoteId: id });
 

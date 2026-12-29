@@ -6,13 +6,14 @@
 ## Última actualización
 - Fecha: 2026-12-29
 - Rama actual: `main`
-- Fase: 15.2 en local. Sin comprobación directa de producción.
+- Fase: 15.3 en local. Sin comprobación directa de producción.
 - Estado: base, autenticación, invitaciones, clientes/obras, partes, cierre con fotos/firma/PDF y modo sin conexión, todo verificado
 
 ## Objetivo actual
 Construir SignaJob como **SaaS en forma de PWA instalable**: una sola aplicación Next.js full-stack (panel + campo), con PostgreSQL y Prisma.
 
 ## Tarea activa
+- [T-060](tasks/T-060-aislamiento.md) — Permisos por empresa y asignación. 447 pruebas, tipos, compilación y lint correctos. Sin nueva migración. Probar reasignación con dos sesiones en ensayo. Sigue 15.4.
 - [T-059](tasks/T-059-acceso.md) — Límites compartidos y gestión de acceso. 441 pruebas, tipos, compilación y lint correctos. Aplicar 20261229001000_shared_access antes de publicar y probar con dos instancias en un entorno de ensayo.
 - [T-058](tasks/T-058-contacto-seguridad.md) — Contacto de beta e inventario defensivo. 432 pruebas, compilación y lint correctos.
 - [T-057](tasks/T-057-readme.md) — README actualizado hasta la 14.4 con 16 capturas locales y un albarán de muestra. 432 pruebas correctas. Sin cambios en la aplicación.

@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
+import { lockWorkOrder, workOrderScope, type OrderActor, type WorkOrderViewer } from "./access";
 import type { LineKind } from "@/lib/generated/prisma/client";
 
 import {
@@ -28,9 +29,10 @@ export type LineRow = {
 export async function listLines(
   companyId: string,
   workOrderId: string,
+  viewer: WorkOrderViewer,
 ): Promise<LineRow[]> {
   const rows = await getPrisma().workOrderLine.findMany({
-    where: { ...tenantScope(companyId), workOrderId },
+    where: { ...tenantScope(companyId), workOrderId, workOrder: workOrderScope(companyId, viewer) },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -58,39 +60,22 @@ export function linesTotalCents(lines: { totalCents: number }[]): number {
  * de importe. `operationId` evita duplicados cuando la cola reintenta.
  */
 export async function addLine({
-  companyId,
+  actor,
   workOrderId,
-  userId,
   kind,
   description,
   quantity,
   unitPrice,
   operationId,
 }: {
-  companyId: string;
+  actor: OrderActor;
   workOrderId: string;
-  userId: string;
   kind: LineKind;
   description: string;
   quantity: string;
   unitPrice: string;
   operationId?: string | null;
 }): Promise<LineResult> {
-  const prisma = getPrisma();
-
-  const workOrder = await prisma.workOrder.findFirst({
-    where: { id: workOrderId, ...tenantScope(companyId) },
-    select: { status: true },
-  });
-
-  if (!workOrder) {
-    return { ok: false, error: "Ese parte no existe." };
-  }
-
-  if (workOrder.status === "COMPLETED" || workOrder.status === "CANCELLED") {
-    return { ok: false, error: "Este parte ya está cerrado." };
-  }
-
   const cleanDescription = description.trim();
 
   if (cleanDescription.length === 0) {
@@ -113,61 +98,48 @@ export async function addLine({
     return { ok: false, error: "El precio no es válido. Ejemplo: 12,50" };
   }
 
-  if (operationId) {
-    const repeated = await prisma.workOrderLine.findFirst({
-      where: { ...tenantScope(companyId), clientOperationId: operationId },
+  return getPrisma().$transaction(async tx => {
+    const order = await lockWorkOrder(tx, actor, workOrderId);
+    if (!order) return { ok: false, error: "Parte no disponible." };
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      return { ok: false, error: "Este parte ya está cerrado." };
+    }
+    const key = { companyId: actor.companyId, workOrderId, createdById: actor.userId };
+    if (operationId) {
+      const repeated = await tx.workOrderLine.findFirst({
+        where: { ...key, clientOperationId: operationId },
+        select: { id: true },
+      });
+      if (repeated) return { ok: true, id: repeated.id };
+    }
+
+    const [created] = await tx.workOrderLine.createManyAndReturn({
+      skipDuplicates: true,
+      data: {
+        ...key, kind, description: cleanDescription, quantity: parsedQuantity,
+        unitPriceCents, clientOperationId: operationId ?? null,
+      },
       select: { id: true },
     });
-
-    if (repeated) {
-      return { ok: true, id: repeated.id };
-    }
-  }
-
-  const created = await prisma.workOrderLine.create({
-    data: {
-      companyId,
-      workOrderId,
-      kind,
-      description: cleanDescription,
-      quantity: parsedQuantity,
-      unitPriceCents,
-      clientOperationId: operationId ?? null,
-      createdById: userId,
-    },
-    select: { id: true },
+    if (!created) return { ok: false, error: "No se puede repetir esta operación." };
+    return { ok: true, id: created.id };
   });
-
-  return { ok: true, id: created.id };
 }
 
-export async function removeLine({
-  companyId,
-  workOrderId,
-  lineId,
-}: {
-  companyId: string;
+export async function removeLine({ actor, workOrderId, lineId }: {
+  actor: OrderActor;
   workOrderId: string;
   lineId: string;
 }): Promise<LineResult> {
-  const prisma = getPrisma();
-
-  const workOrder = await prisma.workOrder.findFirst({
-    where: { id: workOrderId, ...tenantScope(companyId) },
-    select: { status: true },
+  return getPrisma().$transaction(async tx => {
+    const order = await lockWorkOrder(tx, actor, workOrderId);
+    if (!order) return { ok: false, error: "Parte no disponible." };
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      return { ok: false, error: "Este parte ya está cerrado." };
+    }
+    await tx.workOrderLine.deleteMany({
+      where: { ...tenantScope(actor.companyId), workOrderId, id: lineId },
+    });
+    return { ok: true };
   });
-
-  if (!workOrder) {
-    return { ok: false, error: "Ese parte no existe." };
-  }
-
-  if (workOrder.status === "COMPLETED" || workOrder.status === "CANCELLED") {
-    return { ok: false, error: "Este parte ya está cerrado." };
-  }
-
-  await prisma.workOrderLine.deleteMany({
-    where: { ...tenantScope(companyId), workOrderId, id: lineId },
-  });
-
-  return { ok: true };
 }

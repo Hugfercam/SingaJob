@@ -2,7 +2,7 @@ import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { Role } from "@/lib/generated/prisma/client";
 
-import { viewerFilter, type WorkOrderViewer } from "@/lib/work-orders/queries";
+import { workOrderScope, type WorkOrderViewer } from "@/lib/work-orders/access";
 
 const STALLED_HOURS = 48;
 
@@ -39,7 +39,7 @@ export async function getAttention(
 ): Promise<AttentionItem[]> {
   const prisma = getPrisma();
   const isOffice = viewer.role === Role.ADMIN || viewer.role === Role.MANAGER;
-  const scope = { ...tenantScope(companyId), ...viewerFilter(viewer) };
+  const scope = workOrderScope(companyId, viewer);
 
   const stalledBefore = new Date(Date.now() - STALLED_HOURS * 60 * 60 * 1000);
 
@@ -47,7 +47,7 @@ export async function getAttention(
     isOffice
       ? prisma.workOrder.count({
           where: {
-            ...tenantScope(companyId),
+            ...scope,
             status: "PENDING",
             assignedToId: null,
           },
@@ -60,7 +60,7 @@ export async function getAttention(
       where: {
         ...scope,
         status: "COMPLETED",
-        attachments: { none: { kind: "SIGNATURE_CLIENT" } },
+        attachments: { none: { ...tenantScope(companyId), kind: "SIGNATURE_CLIENT" } },
       },
     }),
   ]);
@@ -131,8 +131,7 @@ export async function getWeeklyActivity(
 
   const rows = await getPrisma().workOrder.findMany({
     where: {
-      ...tenantScope(companyId),
-      ...viewerFilter(viewer),
+      ...workOrderScope(companyId, viewer),
       status: "COMPLETED",
       completedAt: { gte: previousStart },
     },

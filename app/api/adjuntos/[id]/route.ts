@@ -32,7 +32,7 @@ export async function GET(
       headers: {
         "Content-Type": attachment.mimeType,
         "Content-Length": String(bytes.length),
-        "Cache-Control": "private, max-age=3600",
+        "Cache-Control": "private, no-store",
         "Content-Disposition": `inline; filename="${encodeURIComponent(attachment.fileName)}"`,
       },
     });

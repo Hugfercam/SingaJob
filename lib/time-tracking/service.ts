@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
 import { Role } from "@/lib/generated/prisma/client";
+import { lockWorkOrder, workOrderScope } from "@/lib/work-orders/access";
 
 import { overlappingEntries } from "./period";
 
@@ -28,12 +29,14 @@ export async function getOpenEntry(companyId: string, userId: string) {
 export async function clockIn({
   companyId,
   userId,
+  role,
   workOrderId,
   location,
   operationId,
 }: {
   companyId: string;
   userId: string;
+  role: Role;
   workOrderId?: string | null;
   location: Location;
   operationId?: string | null;
@@ -42,23 +45,12 @@ export async function clockIn({
 
   if (operationId) {
     const repeated = await prisma.timeEntry.findFirst({
-      where: { ...tenantScope(companyId), clientOperationId: operationId },
+      where: { ...tenantScope(companyId), userId, clientOperationId: operationId },
       select: { id: true },
     });
 
     if (repeated) {
       return { ok: false, code: "duplicate", error: "Ese fichaje ya estaba registrado." };
-    }
-  }
-
-  if (workOrderId) {
-    const workOrder = await prisma.workOrder.findFirst({
-      where: { id: workOrderId, ...tenantScope(companyId) },
-      select: { id: true },
-    });
-
-    if (!workOrder) {
-      return { ok: false, code: "bad_work_order", error: "Esa obra no existe en tu empresa." };
     }
   }
 
@@ -72,18 +64,24 @@ export async function clockIn({
     };
   }
 
-  await prisma.timeEntry.create({
-    data: {
-      companyId,
-      userId,
-      workOrderId: workOrderId ?? null,
-      startLatitude: location?.latitude ?? null,
-      startLongitude: location?.longitude ?? null,
-      clientOperationId: operationId ?? null,
-    },
+  const data = {
+    companyId, userId, workOrderId: workOrderId || null,
+    startLatitude: location?.latitude ?? null,
+    startLongitude: location?.longitude ?? null,
+    clientOperationId: operationId ?? null,
+  };
+  if (!workOrderId) {
+    await prisma.timeEntry.create({ data });
+    return { ok: true };
+  }
+  return prisma.$transaction(async tx => {
+    const order = await lockWorkOrder(tx, { companyId, userId, role }, workOrderId);
+    if (!order || (order.status !== "PENDING" && order.status !== "IN_PROGRESS")) {
+      return { ok: false, code: "bad_work_order", error: "Parte no disponible. Revisa la asignación o ficha sin parte." };
+    }
+    await tx.timeEntry.create({ data });
+    return { ok: true };
   });
-
-  return { ok: true };
 }
 
 /** Ficha la salida de la jornada abierta. */
@@ -102,7 +100,7 @@ export async function clockOut({
 
   if (operationId) {
     const repeated = await prisma.timeEntry.findFirst({
-      where: { ...tenantScope(companyId), clientOperationId: operationId },
+      where: { ...tenantScope(companyId), userId, clientOperationId: operationId },
       select: { id: true },
     });
 
@@ -118,7 +116,7 @@ export async function clockOut({
   }
 
   await prisma.timeEntry.update({
-    where: { id: open.id },
+    where: { id: open.id, ...tenantScope(companyId), userId, endedAt: null },
     data: {
       endedAt: new Date(),
       endLatitude: location?.latitude ?? null,
@@ -161,6 +159,7 @@ export async function listPeriodEntries(
     where: {
       ...tenantScope(companyId),
       ...overlappingEntries(start, now),
+      user: tenantScope(companyId),
       ...(viewer.role === Role.TECHNICIAN ? { userId: viewer.userId } : {}),
     },
     orderBy: { startedAt: "desc" },
@@ -170,7 +169,7 @@ export async function listPeriodEntries(
       endedAt: true,
       userId: true,
       user: { select: { name: true, active: true } },
-      workOrder: { select: { title: true } },
+      workOrder: { select: { title: true, companyId: true, assignedToId: true } },
     },
   });
 
@@ -179,7 +178,9 @@ export async function listPeriodEntries(
     userName: row.user.name,
     userId: row.userId,
     userActive: row.user.active,
-    workOrderTitle: row.workOrder?.title ?? null,
+    workOrderTitle: row.workOrder?.companyId === companyId &&
+      (viewer.role !== Role.TECHNICIAN || row.workOrder.assignedToId === viewer.userId)
+      ? row.workOrder.title : null,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
   }));
@@ -192,9 +193,8 @@ export async function listClockableWorkOrders(
 ) {
   return getPrisma().workOrder.findMany({
     where: {
-      ...tenantScope(companyId),
+      ...workOrderScope(companyId, viewer),
       status: { in: ["PENDING", "IN_PROGRESS"] },
-      ...(viewer.role === Role.TECHNICIAN ? { assignedToId: viewer.userId } : {}),
     },
     orderBy: { createdAt: "desc" },
     take: 20,

@@ -1,5 +1,4 @@
 import { getPrisma } from "@/lib/db";
-import { tenantScope } from "@/lib/domain/tenant";
 import {
   TECHNICIAN_ALLOWED_STATUSES,
   isWorkOrderStatus,
@@ -9,7 +8,7 @@ import { Role } from "@/lib/generated/prisma/client";
 import { readFieldDefinitions, validateValues } from "./fields";
 import { saveCheck } from "./site-service";
 import { publishNotice } from "./notices";
-import { viewerFilter } from "./queries";
+import { workOrderScope } from "./access";
 
 /**
  * Reglas del parte, sin saber si la llamada viene de una ruta de API o de una
@@ -30,8 +29,7 @@ async function findWorkOrder(actor: Actor, workOrderId: string) {
   return getPrisma().workOrder.findFirst({
     where: {
       id: workOrderId,
-      ...tenantScope(actor.companyId),
-      ...viewerFilter({ role: actor.role, userId: actor.userId }),
+      ...workOrderScope(actor.companyId, actor),
     },
     select: {
       id: true,
@@ -74,10 +72,11 @@ export async function saveValues(
     };
   }
 
-  await getPrisma().workOrder.updateMany({
-    where: { id: workOrder.id, ...tenantScope(actor.companyId) },
+  const saved = await getPrisma().workOrder.updateMany({
+    where: { id: workOrder.id, ...workOrderScope(actor.companyId, actor), status: workOrder.status },
     data: { values: result.values },
   });
+  if (!saved.count) return { ok: false, status: 409, error: "El parte ha cambiado. Actualiza la ficha." };
 
   return { ok: true, value: undefined };
 }
@@ -123,8 +122,7 @@ export async function changeStatus(
   }
 
   const base = {
-    id: workOrder.id, ...tenantScope(actor.companyId),
-    ...viewerFilter(actor), status: workOrder.status,
+    id: workOrder.id, ...workOrderScope(actor.companyId, actor), status: workOrder.status,
   };
   const confirmed = new Date();
   const conflict = { ok: false, status: 409, error: "El estado del parte ha cambiado. Actualiza el parte." } as const;

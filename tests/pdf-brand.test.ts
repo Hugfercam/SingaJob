@@ -42,7 +42,7 @@ it("usa la marca del emisor en cada PDF sin compartir imágenes entre empresas",
   const part = await buildAlbaran({ companyId: "b", workOrderId: "doc", viewer: { role: "ADMIN", userId: "b1" } });
   for (const [model, companyId] of [[db.quote, "a"], [db.workOrder, "b"]] as const) {
     expect(model.findFirst.mock.calls[0][0]).toMatchObject({
-      where: { companyId, id: "doc" },
+      where: expect.objectContaining({ companyId, id: "doc", client: { companyId } }),
       select: { company: { select: { brand: { select: { primary: true, secondary: true, logo: true } } } } },
     });
   }

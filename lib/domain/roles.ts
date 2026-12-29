@@ -9,3 +9,7 @@ const LABELS: Record<Role, string> = {
 export function roleLabel(role: Role): string {
   return LABELS[role];
 }
+
+export function isOfficeRole(role: Role): boolean {
+  return role === "ADMIN" || role === "MANAGER";
+}

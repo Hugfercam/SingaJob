@@ -1,6 +1,6 @@
 import { issuerSelect } from "./brand";
 import { getPrisma } from "@/lib/db";
-import { tenantScope } from "@/lib/domain/tenant";
+import { quoteScope } from "@/lib/quotes/scope";
 import { quoteTotals } from "@/lib/quotes/domain";
 import { formatCents, formatQuantity } from "@/lib/work-orders/money";
 
@@ -28,7 +28,7 @@ export async function buildQuote({
   quoteId: string;
 }): Promise<BuiltQuote | null> {
   const quote = await getPrisma().quote.findFirst({
-    where: { id: quoteId, ...tenantScope(companyId) },
+    where: { id: quoteId, ...quoteScope(companyId) },
     select: {
       id: true,
       number: true,

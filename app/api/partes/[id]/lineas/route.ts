@@ -34,9 +34,8 @@ export async function POST(
   }
 
   const result = await addLine({
-    companyId: actor.companyId,
+    actor,
     workOrderId: id,
-    userId: actor.userId,
     kind: body.kind === "LABOR" ? "LABOR" : "MATERIAL",
     description: typeof body.description === "string" ? body.description : "",
     quantity: typeof body.quantity === "string" ? body.quantity : String(body.quantity ?? ""),

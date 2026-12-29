@@ -20,12 +20,12 @@ it("limita los últimos partes al técnico y ordena por fecha sin cambiar el lis
   await listWorkOrders("demo", viewer, undefined, "recent");
   await listWorkOrders("demo", viewer, "PENDING");
   expect(db.workOrder.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
-    where: { companyId: "demo", assignedToId: "tecnico" },
+    where: expect.objectContaining({ companyId: "demo", assignedToId: "tecnico", client: { companyId: "demo" } }),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 3,
   }));
   expect(db.workOrder.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
-    where: { companyId: "demo", assignedToId: "tecnico", status: "PENDING" },
+    where: expect.objectContaining({ companyId: "demo", assignedToId: "tecnico", status: "PENDING" }),
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 100,
   }));

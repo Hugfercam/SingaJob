@@ -14,7 +14,7 @@ import {
   extensionForMime,
   writeAttachmentFile,
 } from "./storage";
-import { viewerFilter } from "@/lib/work-orders/queries";
+import { lockWorkOrder, workOrderScope } from "@/lib/work-orders/access";
 import type { Actor, ServiceResult } from "@/lib/work-orders/service";
 
 export type NewAttachmentInput = {
@@ -58,134 +58,69 @@ export async function addAttachment(
     return { ok: false, status: 413, error: "La imagen es demasiado grande." };
   }
 
-  const prisma = getPrisma();
-
-  const workOrder = await prisma.workOrder.findFirst({
-    where: {
-      id: workOrderId,
-      ...tenantScope(actor.companyId),
-      ...viewerFilter({ role: actor.role, userId: actor.userId }),
-    },
-    select: { id: true, status: true },
-  });
-
-  if (!workOrder) {
-    return {
-      ok: false,
-      status: 404,
-      error: "Ese parte no existe o no está asignado a ti.",
-    };
-  }
-
-  if (workOrder.status === "COMPLETED" || workOrder.status === "CANCELLED") {
-    return { ok: false, status: 409, error: "Este parte ya está cerrado." };
-  }
-
-  const storageKey = buildStorageKey(
-    actor.companyId,
-    workOrder.id,
-    input.operationId,
-    extension,
-  );
-
-  const existing = await prisma.attachment.findUnique({
-    where: { storageKey },
-    select: { id: true },
-  });
-
-  if (existing) {
-    return { ok: true, value: { id: existing.id } };
-  }
-
-  await writeAttachmentFile(storageKey, input.bytes);
-
+  const kind = input.kind;
   try {
-    const created = await prisma.attachment.create({
-      data: {
-        companyId: actor.companyId,
-        workOrderId: workOrder.id,
-        kind: input.kind,
-        fileName: input.fileName.slice(0, 160) || `adjunto.${extension}`,
-        mimeType: input.mimeType,
-        sizeBytes: input.bytes.length,
-        storageKey,
-        createdById: actor.userId,
-      },
-      select: { id: true },
-    });
+    return await getPrisma().$transaction(async tx => {
+      const order = await lockWorkOrder(tx, actor, workOrderId);
+      if (!order) return { ok: false, status: 404, error: "Parte no disponible." };
+      if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+        return { ok: false, status: 409, error: "Este parte ya está cerrado." };
+      }
 
-    return { ok: true, value: { id: created.id } };
-  } catch (error) {
-    // Carrera entre dos reintentos de la misma operación: la primera ganó.
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      (error as { code?: unknown }).code === "P2002"
-    ) {
-      const again = await prisma.attachment.findUnique({
-        where: { storageKey },
+      const storageKey = buildStorageKey(actor.companyId, workOrderId, input.operationId, extension);
+      const key = { companyId: actor.companyId, workOrderId, storageKey };
+      const existing = await tx.attachment.findFirst({
+        where: key, select: { id: true, createdById: true, kind: true },
+      });
+      if (existing) {
+        if (existing.createdById !== actor.userId || existing.kind !== kind) {
+          return { ok: false, status: 409, error: "No se puede repetir esta operación." };
+        }
+        return { ok: true, value: { id: existing.id } };
+      }
+
+      await writeAttachmentFile(tx, storageKey, input.bytes);
+      const created = await tx.attachment.create({
+        data: {
+          ...key, kind, fileName: input.fileName.slice(0, 160) || `adjunto.${extension}`,
+          mimeType: input.mimeType, sizeBytes: input.bytes.length, createdById: actor.userId,
+        },
         select: { id: true },
       });
-
-      if (again) {
-        return { ok: true, value: { id: again.id } };
-      }
-    }
-
-    console.error("Adjunto: no se pudo guardar", error);
-
-    return {
-      ok: false,
-      status: 500,
-      error: "No se pudo guardar el archivo.",
-    };
+      return { ok: true, value: created };
+    });
+  } catch {
+    return { ok: false, status: 500, error: "No se pudo guardar el archivo." };
   }
 }
 
-/** Las firmas no se borran: son la prueba del cierre. */
+/** Las firmas no se borran. Las fotos requieren acceso vigente al parte. */
 export async function deleteAttachment(
   actor: Actor,
   workOrderId: string,
   attachmentId: string,
 ): Promise<ServiceResult> {
-  const prisma = getPrisma();
-
-  const attachment = await prisma.attachment.findFirst({
-    where: {
-      id: attachmentId,
-      workOrderId,
-      ...tenantScope(actor.companyId),
-    },
-    select: { id: true, kind: true, createdById: true, workOrderId: true, storageKey: true },
+  return getPrisma().$transaction(async tx => {
+    const order = await lockWorkOrder(tx, actor, workOrderId);
+    if (!order) return { ok: false, status: 404, error: "Parte no disponible." };
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      return { ok: false, status: 409, error: "Este parte ya está cerrado." };
+    }
+    const where = { id: attachmentId, workOrderId, ...tenantScope(actor.companyId) };
+    const attachment = await tx.attachment.findFirst({
+      where, select: { kind: true, createdById: true, storageKey: true },
+    });
+    if (!attachment) return { ok: false, status: 404, error: "Ese adjunto no existe." };
+    if (isSignatureKind(attachment.kind)) {
+      return { ok: false, status: 409, error: "Las firmas no se pueden borrar." };
+    }
+    if (actor.role === Role.TECHNICIAN && attachment.createdById !== actor.userId) {
+      return { ok: false, status: 403, error: "No puedes borrar esta foto." };
+    }
+    await tx.attachment.deleteMany({ where });
+    await deleteAttachmentFile(tx, attachment.storageKey);
+    return { ok: true, value: undefined };
   });
-
-  if (!attachment) {
-    return { ok: false, status: 404, error: "Ese adjunto no existe." };
-  }
-
-  if (isSignatureKind(attachment.kind)) {
-    return {
-      ok: false,
-      status: 409,
-      error: "Las firmas no se pueden borrar.",
-    };
-  }
-
-  const isOwner = attachment.createdById === actor.userId;
-  const isOffice = actor.role === Role.ADMIN || actor.role === Role.MANAGER;
-
-  if (!isOwner && !isOffice) {
-    return { ok: false, status: 403, error: "No puedes borrar esta foto." };
-  }
-
-  await prisma.attachment.deleteMany({
-    where: { id: attachment.id, ...tenantScope(actor.companyId) },
-  });
-
-  await deleteAttachmentFile(attachment.storageKey);
-
-  return { ok: true, value: undefined };
 }
 
 export type AttachmentSummary = {
@@ -196,23 +131,23 @@ export type AttachmentSummary = {
 };
 
 export async function listAttachments(
-  companyId: string,
+  actor: Actor,
   workOrderId: string,
 ): Promise<AttachmentSummary[]> {
   return getPrisma().attachment.findMany({
-    where: { workOrderId, ...tenantScope(companyId) },
+    where: { workOrderId, ...tenantScope(actor.companyId), workOrder: workOrderScope(actor.companyId, actor) },
     orderBy: { createdAt: "asc" },
     select: { id: true, kind: true, fileName: true, createdAt: true },
   });
 }
 
-/** Devuelve el adjunto solo si es de la empresa del actor. */
+/** Devuelve el adjunto solo si el actor tiene acceso al parte. */
 export async function getAttachmentForActor(
   actor: Actor,
   attachmentId: string,
 ) {
   return getPrisma().attachment.findFirst({
-    where: { id: attachmentId, ...tenantScope(actor.companyId) },
+    where: { id: attachmentId, ...tenantScope(actor.companyId), workOrder: workOrderScope(actor.companyId, actor) },
     select: {
       id: true,
       fileName: true,

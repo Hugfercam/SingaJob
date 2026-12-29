@@ -9,7 +9,7 @@ import {
   formatFieldValue,
 } from "@/lib/work-orders/format";
 import { readFieldDefinitions } from "@/lib/work-orders/fields";
-import { viewerFilter } from "@/lib/work-orders/queries";
+import { workOrderScope } from "@/lib/work-orders/access";
 import { linesTotalCents, listLines } from "@/lib/work-orders/lines";
 import { formatCents, formatQuantity } from "@/lib/work-orders/money";
 
@@ -46,8 +46,7 @@ export async function buildAlbaran({
   const workOrder = await getPrisma().workOrder.findFirst({
     where: {
       id: workOrderId,
-      ...tenantScope(companyId),
-      ...viewerFilter(viewer),
+      ...workOrderScope(companyId, viewer),
     },
     select: {
       id: true,
@@ -68,6 +67,7 @@ export async function buildAlbaran({
         select: issuerSelect,
       },
       attachments: {
+        where: tenantScope(companyId),
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
@@ -83,7 +83,7 @@ export async function buildAlbaran({
     return null;
   }
 
-  const lines = await listLines(companyId, workOrderId);
+  const lines = await listLines(companyId, workOrderId, viewer);
   const linesTotal = linesTotalCents(lines);
 
   const fields = readFieldDefinitions(workOrder.fieldsSnapshot);

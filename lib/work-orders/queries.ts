@@ -1,23 +1,14 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
-import { Role, type WorkOrderStatus } from "@/lib/generated/prisma/client";
+import type { WorkOrderStatus } from "@/lib/generated/prisma/client";
+import { workOrderScope, type WorkOrderViewer } from "./access";
 import {
   readFieldDefinitions,
   type FieldDefinition,
   type WorkOrderValues,
 } from "@/lib/work-orders/fields";
 
-export type WorkOrderViewer = { role: Role; userId: string };
-
-/**
- * Un técnico solo ve lo que tiene asignado. La oficina ve todo lo de su empresa.
- * Este filtro se usa tanto en lectura como en escritura.
- */
-export function viewerFilter(viewer: WorkOrderViewer) {
-  return viewer.role === Role.TECHNICIAN
-    ? { assignedToId: viewer.userId }
-    : {};
-}
+export type { WorkOrderViewer } from "./access";
 
 export type WorkOrderListItem = {
   id: string;
@@ -37,8 +28,7 @@ export async function listWorkOrders(
 ): Promise<WorkOrderListItem[]> {
   const rows = await getPrisma().workOrder.findMany({
     where: {
-      ...tenantScope(companyId),
-      ...viewerFilter(viewer),
+      ...workOrderScope(companyId, viewer),
       ...(status ? { status } : {}),
     },
     orderBy: view === "recent"
@@ -102,8 +92,7 @@ export async function getWorkOrder(
   const workOrder = await getPrisma().workOrder.findFirst({
     where: {
       id: workOrderId,
-      ...tenantScope(companyId),
-      ...viewerFilter(viewer),
+      ...workOrderScope(companyId, viewer),
     },
     select: {
       id: true,
@@ -121,6 +110,7 @@ export async function getWorkOrder(
       template: { select: { name: true } },
       assignedTo: { select: { name: true } },
       attachments: {
+        where: tenantScope(companyId),
         orderBy: { createdAt: "asc" },
         select: { id: true, kind: true, fileName: true },
       },
@@ -167,10 +157,7 @@ export async function countWorkOrders(
   companyId: string,
   viewer: WorkOrderViewer,
 ): Promise<WorkOrderCounts> {
-  const base = {
-    ...tenantScope(companyId),
-    ...viewerFilter(viewer),
-  };
+  const base = workOrderScope(companyId, viewer);
 
   const prisma = getPrisma();
 

@@ -43,7 +43,7 @@ it("limita el periodo a la empresa y las filas del técnico a su propio usuario"
     await listPeriodEntries("demo", { role, userId: "a" }, date(14), now);
     const query = findMany.mock.lastCall?.[0];
     expect(query.where).toEqual({
-      companyId: "demo", startedAt: { lte: now },
+      companyId: "demo", user: { companyId: "demo" }, startedAt: { lte: now },
       OR: [{ endedAt: null }, { endedAt: { gt: date(14) } }],
       ...(role === "TECHNICIAN" ? { userId: "a" } : {}),
     });

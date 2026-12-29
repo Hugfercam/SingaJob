@@ -29,7 +29,13 @@ it("filtra por empresa y cliente y aplica el IVA guardado", async () => {
     taxRate, client: { name: "Demo" }, lines: [{ quantity: 1, unitPriceCents: 10000 }],
   })));
   const quotes = await listQuotes("demo", undefined, "cliente");
-  expect(db.quote.findMany.mock.calls[0][0].where).toEqual({ companyId: "demo", clientId: "cliente" });
+  expect(db.quote.findMany.mock.calls[0][0].where).toMatchObject({
+    companyId: "demo", clientId: "cliente", client: { companyId: "demo" },
+    AND: [
+      { OR: [{ projectId: null }, { project: { companyId: "demo", client: { companyId: "demo" } } }] },
+      { OR: [{ convertedWorkOrderId: null }, { convertedWorkOrder: { companyId: "demo" } }] },
+    ],
+  });
   expect(quotes.map((q) => q.totalCents)).toEqual([10000, 10400, 12100]);
 });
 

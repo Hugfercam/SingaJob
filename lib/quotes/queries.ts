@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { tenantScope } from "@/lib/domain/tenant";
+import { quoteScope } from "./scope";
 import type { LineKind, QuoteStatus } from "@/lib/generated/prisma/client";
 import { lineTotalCents } from "@/lib/work-orders/money";
 
@@ -30,7 +31,7 @@ export async function listQuotes(
 ): Promise<QuoteListItem[]> {
   const rows = await getPrisma().quote.findMany({
     where: {
-      ...tenantScope(companyId),
+      ...quoteScope(companyId),
       clientId,
       projectId,
       ...(status ? { status } : {}),
@@ -113,7 +114,7 @@ export async function getQuoteDetail(
   quoteId: string,
 ): Promise<QuoteDetail | null> {
   const quote = await getPrisma().quote.findFirst({
-    where: { id: quoteId, ...tenantScope(companyId) },
+    where: { id: quoteId, ...quoteScope(companyId) },
     select: {
       id: true,
       number: true,

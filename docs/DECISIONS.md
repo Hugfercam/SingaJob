@@ -481,3 +481,13 @@ se retiran junto con sus suscripciones push en la misma transacción.
 Solo administración puede gestionar otras cuentas de su empresa. Se conserva
 el historial y no se cierran jornadas ni se reasignan partes automáticamente.
 La revocación en servidor no borra el contenido local de un móvil sin conexión.
+
+## D-035 — Acceso al parte según la asignación vigente
+
+Las lecturas de partes y registros asociados comparten el filtro de empresa,
+relaciones y perfil de `lib/work-orders/access.ts`. Al escribir líneas, adjuntos
+o entradas de jornada vinculadas se bloquea la fila del parte en la transacción
+para que una reasignación o cierre concurrente no se interponga entre la
+comprobación y la escritura. Dos escrituras sobre el mismo parte pueden esperar
+una a otra. El cierre de jornada depende del titular del fichaje, de modo que
+perder una asignación no impide registrar la salida.

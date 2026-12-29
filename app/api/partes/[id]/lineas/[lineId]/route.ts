@@ -19,7 +19,7 @@ export async function DELETE(
   const { id, lineId } = await params;
 
   const result = await removeLine({
-    companyId: actor.companyId,
+    actor,
     workOrderId: id,
     lineId,
   });

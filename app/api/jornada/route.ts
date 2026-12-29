@@ -55,6 +55,7 @@ export async function POST(request: Request) {
   const result =
     action === "in"
       ? await clockIn({
+          role: actor.role,
           companyId: actor.companyId,
           userId: actor.userId,
           workOrderId: typeof body.workOrderId === "string" ? body.workOrderId : null,
